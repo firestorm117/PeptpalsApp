@@ -113,7 +113,7 @@ Every push to the `main` branch on GitHub rebuilds and republishes the site auto
 ## Part 4: Check that everything works
 
 1. Open the Netlify address. No yellow "Demo" banner should show, and the animals from the Sheet should appear.
-2. Click **Volunteer login**, enter the password: a red "Editing on" bar appears.
+2. Click **Team login**, enter the password: a log out button with a yellow dot appears at the top right.
 3. Add a test update on an animal, then check that a new row appears in the **Case Updates** sheet.
 4. Upload a photo: it appears in Drive, folder `PetPals Photos`, and in the **Photos** sheet.
 5. Open the site in a private window: no edit buttons, and no caretaker names or phone numbers.

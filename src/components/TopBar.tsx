@@ -40,7 +40,7 @@ export function TopBar() {
               </button>
             </>
           ) : syncing && token ? null : (
-            <button className="cta" onClick={loginForm}><span className="wide">Volunteer login</span><span className="narrow">Log in</span></button>
+            <button className="cta" onClick={loginForm}><span className="wide">Team login</span><span className="narrow">Log in</span></button>
           )}
         </nav>
       </header>

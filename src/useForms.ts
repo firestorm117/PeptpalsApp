@@ -198,7 +198,7 @@ export function useForms() {
 
   function loginForm() {
     openForm({
-      title: 'Volunteer login',
+      title: 'Team login',
       intro: 'For PetPals members. Ask a coordinator for the edit password. Visitors can view without logging in.',
       fields: [{ k: 'Password', type: 'password', req: true, full: true }],
       submitLabel: 'Log in',
