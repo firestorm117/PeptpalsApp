@@ -101,6 +101,32 @@ export function caseDay(c: Case): string {
   return n == null ? '' : `day ${n + 1}`;
 }
 
+/* ===== extra columns added to the Animals sheet later ===== */
+
+/** Columns the site already knows how to show. */
+const ANIMAL_CORE = ['Animal ID', 'Name', 'Species', 'Sex', 'Approx Age (yrs)', 'Colour / Markings', 'Area ID', 'Status',
+  'Last Seen Date', 'Sterilised', 'Sterilisation Date', 'Ear Notch', 'Rabies Vaccine Date', 'Deworming Date', 'Temperament',
+  'Caretaker', 'Caretaker Phone', 'Notes', 'Added On'];
+/** Formula columns in the template: calculated by the Sheet, never typed. */
+const ANIMAL_FORMULAS = ['Area Name', 'Days Since Seen', 'Next Vaccine Due', 'Vaccine Status', 'Next Deworming Due',
+  'Currently Injured', 'Photo Count'];
+
+/** Any other column in the Animals sheet, in Sheet order. Lets the group add e.g. "Weight (kg)" with no code change. */
+export function extraAnimalFields(db: DB): string[] {
+  const seen = new Set<string>();
+  db.animals.forEach(a => Object.keys(a).forEach(k => seen.add(k)));
+  return [...seen].filter(k => k && !ANIMAL_CORE.includes(k) && !ANIMAL_FORMULAS.includes(k));
+}
+
+/** Picks an input type from the column heading. */
+export function inputTypeFor(header: string): 'date' | 'number' | 'text' {
+  if (/date/i.test(header)) return 'date';
+  if (/\((kg|g|cm|yrs|years|months|inr|rs)\)|^no\.|count|number of/i.test(header)) return 'number';
+  return 'text';
+}
+
+export const cellOf = (row: object, k: string) => String((row as Record<string, unknown>)[k] ?? '');
+
 /* ===== lookups ===== */
 
 export const findAnimal = (db: DB, id?: string) => db.animals.find(a => a['Animal ID'] === id);

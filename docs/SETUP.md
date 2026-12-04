@@ -139,3 +139,52 @@ Open the address it prints (usually http://localhost:5173). `npm run build` chec
 * **"Too many wrong attempts"**: wait 15 minutes. This protects against password guessing.
 * **Photos do not show**: the photo file's sharing must be "Anyone with the link". The script sets this on upload; files added to Drive by hand need it set manually.
 * **Login keeps expiring**: logins last 6 hours (`SESSION_HOURS` in Code.gs). Running `setup()` with a new password logs everyone out.
+
+## Part 5: Automatic backend updates (optional, one time)
+
+After this, any change to `apps-script/Code.gs` pushed to `main` is uploaded to your Apps Script project and the web app is updated automatically, keeping the same `/exec` URL. Nobody has to copy and paste code into the Apps Script editor again.
+
+It uses Google's official command line tool, clasp, run by GitHub Actions (`.github/workflows/apps-script.yml`).
+
+### 5.1 Turn on the Apps Script API
+Signed in to the PetPals Google account, open https://script.google.com/home/usersettings and switch **Google Apps Script API** to **On**.
+
+### 5.2 Get a login file (on any computer with Node.js)
+```
+npx @google/clasp@2.4.2 login
+```
+A browser opens: choose the **PetPals Google account** and allow access. This creates a file named `.clasprc.json` in your home folder (on Windows `C:\Users\<you>\.clasprc.json`, on Mac `/Users/<you>/.clasprc.json`). Open it in a text editor and copy everything.
+
+### 5.3 Add three GitHub secrets
+In the GitHub repository: **Settings, Secrets and variables, Actions, New repository secret**. Add:
+
+* `CLASPRC_JSON`: the whole contents of `.clasprc.json`
+* `APPS_SCRIPT_ID`: in the Apps Script editor, **Project Settings**, section **IDs**, **Script ID**
+* `APPS_SCRIPT_DEPLOYMENT_ID`: the long code in your web app URL between `/s/` and `/exec` (also shown under **Deploy, Manage deployments**)
+
+Secrets are never shown in the public repository or in logs.
+
+### 5.4 Test it
+GitHub, **Actions**, **Deploy Apps Script backend**, **Run workflow**. A green tick means the code was uploaded and the web app updated.
+
+### Things to know
+* From now on **the GitHub copy of Code.gs is the master copy**. Edits typed directly in the Apps Script editor are overwritten by the next update. Make changes in the repository instead.
+* Script properties (the password hash, photo folder) are not touched by updates.
+* The login file lets GitHub manage Apps Script projects of the PetPals account. To cut it off at any time: https://myaccount.google.com/permissions, remove "clasp", then delete the `CLASPRC_JSON` secret.
+* If the action fails with "User has not enabled the Apps Script API", repeat 5.1.
+
+## Adding new details (weight, microchip number, and so on)
+
+The website shows **any extra column you add to the Animals sheet** automatically, with no code change:
+
+1. In the Google Sheet, Animals tab, type the new heading in the **first empty column on the right**, for example `Weight (kg)`.
+2. Reload the website. The new detail appears on every animal page (as "Not recorded" until filled in) and in **Edit details**.
+
+How the heading decides the input box:
+* contains **Date** (for example `Weight Date`, `Microchip Date`): date picker
+* ends in a unit in brackets, such as `(kg)`, `(cm)`, `(yrs)`, `(INR)`: number box
+* anything else: text box
+
+Rules: do not rename or remove existing headings, and do not put the new column between existing ones. Extra columns are visible to the public; ask for a change in `PUBLIC_HIDE` (Code.gs) if one should be private.
+
+Tip for weight: an animal's weight changes over time. Two columns, `Weight (kg)` and `Weight Date`, show the latest reading. For a full history, write each weighing as a case update instead.

@@ -3,7 +3,7 @@ import { api } from './api';
 import { useApp } from './store';
 import type { Animal, Draft, SaveItem } from './types';
 import { UserError, type Field, type Values } from './components/Form';
-import { areaName, fmtDate, nameOf, OPEN_STATUSES, openCases, problemOf, shrinkImage, sortByName, today, load, store } from './utils';
+import { areaName, extraAnimalFields, fmtDate, inputTypeFor, nameOf, OPEN_STATUSES, openCases, problemOf, shrinkImage, sortByName, today, load, store } from './utils';
 
 const myName = () => load('pp_name', '');
 const rememberName = (n: string) => { if (n) store('pp_name', n); };
@@ -48,6 +48,8 @@ export function useForms() {
       { k: 'Deworming Date', type: 'date' }, { k: 'Caretaker', label: 'Main feeder / caretaker' },
       { k: 'Caretaker Phone', type: 'tel' }, { k: 'Notes', type: 'textarea', full: true }
     ];
+    const extras = extraAnimalFields(db);
+    extras.forEach(k => fields.push({ k, type: inputTypeFor(k), hint: 'Extra column from the Animals sheet' }));
     if (!a) fields.push({ k: 'photos', label: 'Photos', type: 'file', full: true, hint: 'Optional. You can pick several.' });
     openForm({
       title: a ? `Edit ${nameOf(a)}` : 'Add an animal',
@@ -57,7 +59,9 @@ export function useForms() {
       submitLabel: a ? 'Save changes' : 'Add animal',
       async onSave(v) {
         const rec = pick(v, ['Name', 'Species', 'Sex', 'Area ID', 'Status', 'Colour / Markings', 'Last Seen Date', 'Temperament', 'Sterilised',
-          'Sterilisation Date', 'Ear Notch', 'Rabies Vaccine Date', 'Deworming Date', 'Caretaker', 'Caretaker Phone', 'Notes'], ['Approx Age (yrs)']);
+          'Sterilisation Date', 'Ear Notch', 'Rabies Vaccine Date', 'Deworming Date', 'Caretaker', 'Caretaker Phone', 'Notes',
+          ...extras.filter(k => inputTypeFor(k) !== 'number')],
+          ['Approx Age (yrs)', ...extras.filter(k => inputTypeFor(k) === 'number')]);
         if (a) {
           rec['Animal ID'] = a['Animal ID'];
           if (rec.Species !== a.Species) { rec.Species = a.Species; toast(`Species stays ${a.Species}: the ID is already given.`); }

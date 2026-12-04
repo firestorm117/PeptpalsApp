@@ -5,7 +5,7 @@ import { useApp } from '../store';
 import { useForms } from '../useForms';
 import type { Animal, Case } from '../types';
 import {
-  addDays, ago, areaName, caseDay, dayNum, findAnimal, fmtDate, medInfo, medsOf, nameOf, OPEN_STATUSES, openCases,
+  addDays, ago, areaName, caseDay, cellOf, dayNum, extraAnimalFields, findAnimal, inputTypeFor, fmtDate, medInfo, medsOf, nameOf, OPEN_STATUSES, openCases,
   parts, photosOf, problemOf, sevClass, sevLabel, today, updatesOf, vaccine
 } from '../utils';
 import { Gallery } from './Gallery';
@@ -111,6 +111,9 @@ function AnimalPage({ a }: { a: Animal }) {
                 <Info label="Deworming">{deworm && parts(fmtDate(deworm), dayNum(deworm) != null && `next ${fmtDate(addDays(deworm, 90))}`)}</Info>
                 <Info label="Colour / markings">{a['Colour / Markings']}</Info>
                 <Info label="Temperament">{a.Temperament}</Info>
+                {extraAnimalFields(db).map(k => (
+                  <Info key={k} label={k}>{inputTypeFor(k) === 'date' ? fmtDate(cellOf(a, k)) : cellOf(a, k)}</Info>
+                ))}
                 {canEdit && <Info label="Caretaker">{caretaker}</Info>}
                 {a.Notes && <Info label="Notes">{a.Notes}</Info>}
               </dl>

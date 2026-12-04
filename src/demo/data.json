@@ -69,7 +69,8 @@
    "Caretaker": "Test Student 1",
    "Caretaker Phone": "98XXXXXXXX",
    "Notes": "Test animal",
-   "Added On": "2026-11-01"
+   "Added On": "2026-11-01",
+   "Weight (kg)": 18
   },
   {
    "Animal ID": "D002",
@@ -90,7 +91,8 @@
    "Caretaker": "Test Student 2",
    "Caretaker Phone": "98XXXXXXXX",
    "Notes": "Test animal",
-   "Added On": "2026-11-01"
+   "Added On": "2026-11-01",
+   "Weight (kg)": 22
   },
   {
    "Animal ID": "D003",
@@ -111,7 +113,8 @@
    "Caretaker": "Test Student 3",
    "Caretaker Phone": "98XXXXXXXX",
    "Notes": "Test animal",
-   "Added On": "2026-11-01"
+   "Added On": "2026-11-01",
+   "Weight (kg)": 15
   },
   {
    "Animal ID": "D004",
@@ -132,7 +135,8 @@
    "Caretaker": "Test Student 4",
    "Caretaker Phone": "98XXXXXXXX",
    "Notes": "Test animal",
-   "Added On": "2026-11-01"
+   "Added On": "2026-11-01",
+   "Weight (kg)": ""
   },
   {
    "Animal ID": "D005",
@@ -153,7 +157,8 @@
    "Caretaker": "Test Student 1",
    "Caretaker Phone": "98XXXXXXXX",
    "Notes": "Test animal",
-   "Added On": "2026-11-01"
+   "Added On": "2026-11-01",
+   "Weight (kg)": ""
   },
   {
    "Animal ID": "D006",
@@ -174,7 +179,8 @@
    "Caretaker": "Test Student 5",
    "Caretaker Phone": "98XXXXXXXX",
    "Notes": "Test animal",
-   "Added On": "2026-11-01"
+   "Added On": "2026-11-01",
+   "Weight (kg)": 12
   },
   {
    "Animal ID": "D007",
@@ -195,7 +201,8 @@
    "Caretaker": "Test Student 6",
    "Caretaker Phone": "98XXXXXXXX",
    "Notes": "Test animal",
-   "Added On": "2026-11-01"
+   "Added On": "2026-11-01",
+   "Weight (kg)": ""
   },
   {
    "Animal ID": "D008",
@@ -216,7 +223,8 @@
    "Caretaker": "Test Student 7",
    "Caretaker Phone": "98XXXXXXXX",
    "Notes": "Test animal",
-   "Added On": "2026-11-01"
+   "Added On": "2026-11-01",
+   "Weight (kg)": ""
   },
   {
    "Animal ID": "D009",
@@ -237,7 +245,8 @@
    "Caretaker": "Test Student 3",
    "Caretaker Phone": "98XXXXXXXX",
    "Notes": "Test animal",
-   "Added On": "2026-11-01"
+   "Added On": "2026-11-01",
+   "Weight (kg)": ""
   },
   {
    "Animal ID": "D010",
@@ -258,7 +267,8 @@
    "Caretaker": "Test Student 4",
    "Caretaker Phone": "98XXXXXXXX",
    "Notes": "Test animal",
-   "Added On": "2026-11-01"
+   "Added On": "2026-11-01",
+   "Weight (kg)": ""
   },
   {
    "Animal ID": "D011",
@@ -279,7 +289,8 @@
    "Caretaker": "Test Student 2",
    "Caretaker Phone": "98XXXXXXXX",
    "Notes": "Test animal",
-   "Added On": "2026-11-01"
+   "Added On": "2026-11-01",
+   "Weight (kg)": ""
   },
   {
    "Animal ID": "D012",
@@ -300,7 +311,8 @@
    "Caretaker": "Test Student 5",
    "Caretaker Phone": "98XXXXXXXX",
    "Notes": "Test animal",
-   "Added On": "2026-11-01"
+   "Added On": "2026-11-01",
+   "Weight (kg)": ""
   },
   {
    "Animal ID": "C001",
@@ -321,7 +333,8 @@
    "Caretaker": "Test Student 8",
    "Caretaker Phone": "98XXXXXXXX",
    "Notes": "Test animal",
-   "Added On": "2026-11-01"
+   "Added On": "2026-11-01",
+   "Weight (kg)": 3.2
   },
   {
    "Animal ID": "C002",
@@ -342,7 +355,8 @@
    "Caretaker": "Test Student 8",
    "Caretaker Phone": "98XXXXXXXX",
    "Notes": "Test animal",
-   "Added On": "2026-11-01"
+   "Added On": "2026-11-01",
+   "Weight (kg)": 4.5
   },
   {
    "Animal ID": "C003",
@@ -363,7 +377,8 @@
    "Caretaker": "Test Student 6",
    "Caretaker Phone": "98XXXXXXXX",
    "Notes": "Test animal",
-   "Added On": "2026-11-01"
+   "Added On": "2026-11-01",
+   "Weight (kg)": ""
   },
   {
    "Animal ID": "C004",
@@ -384,7 +399,8 @@
    "Caretaker": "Test Student 7",
    "Caretaker Phone": "98XXXXXXXX",
    "Notes": "Test animal",
-   "Added On": "2026-11-01"
+   "Added On": "2026-11-01",
+   "Weight (kg)": ""
   },
   {
    "Animal ID": "C005",
@@ -405,7 +421,8 @@
    "Caretaker": "Test Student 1",
    "Caretaker Phone": "98XXXXXXXX",
    "Notes": "Test animal",
-   "Added On": "2026-11-01"
+   "Added On": "2026-11-01",
+   "Weight (kg)": ""
   },
   {
    "Animal ID": "C006",
@@ -426,7 +443,8 @@
    "Caretaker": "Test Student 3",
    "Caretaker Phone": "98XXXXXXXX",
    "Notes": "Test animal",
-   "Added On": "2026-11-01"
+   "Added On": "2026-11-01",
+   "Weight (kg)": ""
   },
   {
    "Animal ID": "C007",
@@ -447,7 +465,8 @@
    "Caretaker": "Test Student 6",
    "Caretaker Phone": "98XXXXXXXX",
    "Notes": "Test animal",
-   "Added On": "2026-11-01"
+   "Added On": "2026-11-01",
+   "Weight (kg)": ""
   },
   {
    "Animal ID": "C008",
@@ -468,7 +487,8 @@
    "Caretaker": "Test Student 8",
    "Caretaker Phone": "98XXXXXXXX",
    "Notes": "Test animal",
-   "Added On": "2026-11-01"
+   "Added On": "2026-11-01",
+   "Weight (kg)": ""
   }
  ],
  "cases": [
