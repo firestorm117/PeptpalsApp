@@ -148,3 +148,7 @@ details.hist summary { cursor: pointer; font-weight: 600; min-height: 32px; }
   .narrow { display: inline; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+.sync { align-self: center; font-size: 13px; color: rgba(255,255,255,.75); white-space: nowrap; animation: pulse 1.2s ease-in-out infinite alternate; }
+@keyframes pulse { from { opacity: .45; } to { opacity: 1; } }
+.sync { display: inline-flex; align-items: center; gap: 6px; }
+.sync-dot { width: 8px; height: 8px; border-radius: 50%; background: #ffc845; flex: none; }

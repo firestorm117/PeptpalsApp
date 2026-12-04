@@ -1,7 +1,7 @@
 // In-memory stand in for the Apps Script API. Used when VITE_API_URL is not set.
 import raw from './data.json';
 import type { Api, DB, Draft, Photo, SaveItem, TableKey } from '../types';
-import { nameOf, placeholder } from '../utils';
+import { nameOf, placeholder, publicCopy } from '../utils';
 
 export const DEMO_PASSWORD = 'demo123';
 
@@ -10,13 +10,6 @@ const ID_COL: Record<TableKey, string> = {
   animals: 'Animal ID', areas: 'Area ID', cases: 'Case ID', meds: 'Med ID', updates: 'Update ID', photos: 'Photo ID'
 };
 const PREFIX: Record<TableKey, string> = { animals: 'D', areas: 'A', cases: 'CS-', meds: 'MD-', updates: 'UP-', photos: 'PH-' };
-const HIDE: Partial<Record<TableKey, string[]>> = {
-  animals: ['Caretaker', 'Caretaker Phone', 'Notes'],
-  cases: ['Reported By', 'Notes', 'Other Cost (INR)'],
-  meds: ['Cost (INR)', 'Notes'],
-  updates: ['By'],
-  photos: ['Uploaded By']
-};
 
 const db: Tables = JSON.parse(JSON.stringify(raw)) as Tables;
 db.animals.forEach((a, i) => {
@@ -39,13 +32,8 @@ const rows = (k: TableKey) => db[k] as unknown as Draft[];
 
 function snapshot(token: string): DB {
   const full = !!token && token === session;
-  const copy = JSON.parse(JSON.stringify(db)) as Tables;
-  if (!full) {
-    (Object.keys(HIDE) as TableKey[]).forEach(k => {
-      (copy[k] as unknown as Draft[]).forEach(r => HIDE[k]?.forEach(h => delete r[h]));
-    });
-  }
-  return { ...copy, canEdit: full };
+  const copy: DB = { ...(JSON.parse(JSON.stringify(db)) as Tables), canEdit: full };
+  return full ? copy : publicCopy(copy);
 }
 function auth(token: string) {
   if (!token || token !== session) throw new Error('AUTH: please log in again');

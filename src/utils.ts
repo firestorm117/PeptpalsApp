@@ -1,4 +1,4 @@
-import type { Animal, Case, CaseUpdate, DB, Med, Photo } from './types';
+import type { Animal, Case, CaseUpdate, DB, Med, Photo, TableKey } from './types';
 
 export const OPEN_STATUSES = ['Active', 'Recovering'];
 export const SEVERITIES = ['Critical', 'Severe', 'Moderate', 'Mild'];
@@ -215,6 +215,26 @@ export function shrinkImage(file: File, max = 1600): Promise<string> {
 }
 
 /* ===== small storage helpers (never crash if storage is blocked) ===== */
+
+/** Columns only logged in volunteers see. Same list as PUBLIC_HIDE in apps-script/Code.gs. */
+export const PUBLIC_HIDE: Partial<Record<TableKey, string[]>> = {
+  animals: ['Caretaker', 'Caretaker Phone', 'Notes'],
+  cases: ['Reported By', 'Notes', 'Other Cost (INR)', 'Medicine Cost (INR)', 'Total Cost (INR)'],
+  meds: ['Cost (INR)', 'Notes'],
+  updates: ['By'],
+  photos: ['Uploaded By', 'File ID']
+};
+
+/** A copy without private columns, safe to show anyone or keep on the device. */
+export function publicCopy(d: DB): DB {
+  const out = { ...d, canEdit: false };
+  (Object.keys(PUBLIC_HIDE) as TableKey[]).forEach(k => {
+    const hide = PUBLIC_HIDE[k] ?? [];
+    (out as unknown as Record<TableKey, Record<string, unknown>[]>)[k] = (d[k] as unknown as Record<string, unknown>[])
+      .map(r => Object.fromEntries(Object.entries(r).filter(([h]) => !hide.includes(h))));
+  });
+  return out;
+}
 
 export function load<T>(key: string, fallback: T): T {
   try {

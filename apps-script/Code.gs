@@ -75,11 +75,23 @@ function cellOut_(v) {
   return v;
 }
 
+/**
+ * Reads only the rows that have an ID. The sheet has formula rows prepared far below the
+ * data (hundreds of empty rows); reading those on every visit was the main cause of slowness.
+ */
 function readTable_(key) {
-  const values = sheet_(key).getDataRange().getValues();
-  const head = values.shift().map(String);
+  const sh = sheet_(key);
+  const width = sh.getLastColumn();
+  const last = sh.getLastRow();
+  const head = sh.getRange(1, 1, 1, width).getValues()[0].map(String);
   const idc = head.indexOf(ID_COL[key]);
-  return values
+  if (idc < 0) throw new Error('Column "' + ID_COL[key] + '" missing in sheet ' + SHEETS[key]);
+  if (last < 2) return [];
+  const ids = sh.getRange(2, idc + 1, last - 1, 1).getValues();
+  let n = ids.length;
+  while (n > 0 && (ids[n - 1][0] === '' || ids[n - 1][0] === null)) n -= 1;
+  if (!n) return [];
+  return sh.getRange(2, 1, n, width).getValues()
     .filter(r => r[idc] !== '' && r[idc] !== null)
     .map(r => {
       const o = {};
@@ -98,14 +110,67 @@ function readLists_() {
   return out;
 }
 
+/* ===== ready made copy of the data in Google's cache =====
+ * Building the data from the Sheet takes seconds; reading it from the cache takes milliseconds.
+ * The copy is cleared after every save through the website and whenever someone types in the
+ * Sheet (onEdit below). Changes the Sheet cannot report (deleting whole rows, adding a column)
+ * show up within CACHE_MINUTES, or at once after running clearCache from the editor.
+ */
+const CACHE_MINUTES = 30;
+const CACHE_CHUNK = 24000;   // characters per cache entry (the limit is 100 KB per entry)
+
+function readAllFromSheet_() {
+  const out = { lists: readLists_() };
+  ['areas', 'animals', 'cases', 'meds', 'updates', 'photos'].forEach(k => { out[k] = readTable_(k); });
+  return out;
+}
+
+function cachedAll_() {
+  const cache = CacheService.getScriptCache();
+  const n = Number(cache.get('db_n') || 0);
+  if (n) {
+    const keys = [];
+    for (let i = 0; i < n; i += 1) keys.push('db_' + i);
+    const got = cache.getAll(keys);
+    if (keys.every(k => got[k] != null)) {
+      try { return JSON.parse(keys.map(k => got[k]).join('')); } catch (e) { /* rebuild below */ }
+    }
+  }
+  const gen = cache.get('db_gen');
+  const data = readAllFromSheet_();
+  // A save that happened while the Sheet was being read makes this copy out of date: do not keep it.
+  if (cache.get('db_gen') !== gen) return data;
+  const text = JSON.stringify(data);
+  const parts = {};
+  let count = 0;
+  for (let i = 0; i < text.length; i += CACHE_CHUNK) { parts['db_' + count] = text.slice(i, i + CACHE_CHUNK); count += 1; }
+  try {
+    cache.putAll(parts, CACHE_MINUTES * 60);
+    cache.put('db_n', String(count), CACHE_MINUTES * 60);
+  } catch (e) { /* data too large for the cache: still works, only slower */ }
+  return data;
+}
+
+/** Clears the ready made copy. Run it from the editor after deleting rows or adding columns. */
+function clearCache() {
+  const cache = CacheService.getScriptCache();
+  cache.put('db_gen', Utilities.getUuid(), 21600);
+  cache.remove('db_n');
+}
+
+/** Simple trigger: runs by itself whenever someone edits the Sheet by hand. */
+function onEdit() {
+  clearCache();
+}
+
 function getAll_(full) {
-  const out = { lists: readLists_(), canEdit: !!full };
-  ['areas', 'animals', 'cases', 'meds', 'updates', 'photos'].forEach(k => {
-    const rows = readTable_(k);
-    const hide = full ? [] : (PUBLIC_HIDE[k] || []);
-    rows.forEach(r => hide.forEach(h => delete r[h]));
-    out[k] = rows;
-  });
+  const out = cachedAll_();
+  out.canEdit = !!full;
+  if (!full) {
+    Object.keys(PUBLIC_HIDE).forEach(k => {
+      (out[k] || []).forEach(r => PUBLIC_HIDE[k].forEach(h => delete r[h]));
+    });
+  }
   return out;
 }
 
@@ -205,11 +270,20 @@ function saveRow_(key, obj) {
     const empty = ids.indexOf('');
     row = empty >= 0 ? empty + 2 : last + 1;
   }
+  // Write in as few calls as possible: one call per run of neighbouring columns that are
+  // being saved. Formula cells and columns not in obj are left untouched.
   const formulas = sh.getRange(row, 1, 1, width).getFormulas()[0];
+  let start = -1, run = [];
+  const flush = () => {
+    if (run.length) sh.getRange(row, start + 1, 1, run.length).setValues([run]);
+    start = -1; run = [];
+  };
   head.forEach((h, i) => {
-    if (!h || !(h in obj) || formulas[i]) return;
-    sh.getRange(row, i + 1).setValue(cellIn_(h, obj[h]));
+    if (!h || !(h in obj) || formulas[i]) { flush(); return; }
+    if (start < 0) start = i;
+    run.push(cellIn_(h, obj[h]));
   });
+  flush();
   return id;
 }
 
@@ -221,6 +295,7 @@ function withLock_(fn) {
     SpreadsheetApp.flush();
     return out;
   } finally {
+    clearCache();
     lock.releaseLock();
   }
 }

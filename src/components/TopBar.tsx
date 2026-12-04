@@ -6,7 +6,7 @@ import { isDemo } from '../api';
 import { DEMO_PASSWORD } from '../demo/demoApi';
 
 export function TopBar() {
-  const { db, canEdit, logout, toast } = useApp();
+  const { db, canEdit, syncing, token, logout, toast } = useApp();
   const { caseForm, loginForm } = useForms();
   const loc = useLocation();
   const injured = db.animals.filter(a => openCases(db, a['Animal ID']).length).length;
@@ -22,6 +22,7 @@ export function TopBar() {
         <nav className="nav">
           <NavLink to="/" end className={({ isActive }) => 'tab' + (isActive ? ' on' : '')}>Injured now<span className="n">{injured}</span></NavLink>
           <NavLink to="/directory" className={({ isActive }) => 'tab' + (isActive ? ' on' : '')}>Directory</NavLink>
+          {syncing && <span className="sync" role="status" title="Getting the latest data"><i className="sync-dot" aria-hidden="true" /><span className="wide">Updating…</span></span>}
           {canEdit ? (
             <>
               <button className="cta" onClick={() => caseForm(currentAnimal)}>+ Report<span className="wide"> injury</span></button>
@@ -38,7 +39,7 @@ export function TopBar() {
                 <i className="on-dot" aria-hidden="true" />
               </button>
             </>
-          ) : (
+          ) : syncing && token ? null : (
             <button className="cta" onClick={loginForm}><span className="wide">Volunteer login</span><span className="narrow">Log in</span></button>
           )}
         </nav>

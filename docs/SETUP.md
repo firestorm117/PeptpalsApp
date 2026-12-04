@@ -138,6 +138,7 @@ Open the address it prints (usually http://localhost:5173). `npm run build` chec
 * **Changes to Code.gs have no effect**: you saved but did not deploy a **New version** (step 1.4).
 * **"Too many wrong attempts"**: wait 15 minutes. This protects against password guessing.
 * **Photos do not show**: the photo file's sharing must be "Anyone with the link". The script sets this on upload; files added to Drive by hand need it set manually.
+* **A change made directly in the Sheet does not show on the site**: the API keeps a ready made copy of the data for speed. Typing in a cell clears it at once. Deleting whole rows or adding a column does not, so the site catches up within 30 minutes. To see it at once: Apps Script editor, choose `clearCache` in the function dropdown, **Run**.
 * **Login keeps expiring**: logins last 6 hours (`SESSION_HOURS` in Code.gs). Running `setup()` with a new password logs everyone out.
 
 ## Part 5: Automatic backend updates (optional, one time)
