@@ -1,0 +1,141 @@
+# PetPals Care: Setup Guide
+
+Three parts, done once, about 30 minutes in total:
+
+1. **Google Sheet + Apps Script**: the database and the API
+2. **GitHub**: stores the website code
+3. **Netlify**: builds and hosts the website for free
+
+```
+ Visitors / volunteers
+        │  open https://petpals-care.netlify.app
+        ▼
+ Netlify (React website, static files)
+        │  fetch POST  { action, token, ... }
+        ▼
+ Apps Script web app (Code.gs)  ── checks password hash, hides private columns
+        │
+        ├── Google Sheet: Animals, Cases, Medications, Case Updates, Photos, Areas, Lists
+        └── Google Drive: "PetPals Photos" folder
+```
+
+Everything below is done while signed in to the **PetPals Google account**.
+
+## Part 1: Google Sheet and Apps Script backend
+
+### 1.1 Create the Sheet
+1. Go to drive.google.com and upload `database/PetPals_Database.xlsx`.
+2. Open it, then **File, Save as Google Sheets**. Work only in this Google Sheets copy from now on. You can delete the uploaded .xlsx.
+3. Rename it `PetPals_Database`.
+4. Do not rename the sheets or their column headings. The API finds data by these names.
+
+### 1.2 Add the script
+1. In the Sheet: **Extensions, Apps Script**. A new tab opens.
+2. Rename the project (top left) to `PetPals API`.
+3. Delete everything in `Code.gs`, then paste the whole of `apps-script/Code.gs` from this repository. Press **Ctrl+S** (or Cmd+S).
+
+### 1.3 Set the edit password (stored only as a hash)
+1. In the Apps Script editor, click the **gear icon (Project Settings)** on the left.
+2. Scroll to **Script properties**, then **Add script property**.
+   * Property: `NEW_PASSWORD`
+   * Value: your password, at least 10 characters. Three random words and a number works well, for example `mango river lamp 47`.
+3. Click **Save script properties**.
+4. Go back to the **Editor** (the `< >` icon). In the function dropdown at the top, choose `setup`, then click **Run**.
+5. The first time, Google asks for permission: **Review permissions**, choose the PetPals account, then **Advanced, Go to PetPals API (unsafe), Allow**. ("Unsafe" only means Google has not reviewed your own script.)
+6. The log at the bottom should say: `Password saved as a salted hash. NEW_PASSWORD deleted.`
+7. Open Project Settings again. You should see `PASSWORD_HASH` and `SESSION_EPOCH`, and **no** `NEW_PASSWORD`. The plain password is now stored nowhere.
+
+**About the hashing:** the password is never stored as plain text. `setup()` adds a random salt, then runs SHA 256 two thousand times and stores only the result. On login, the server repeats this on the typed password and compares. It only stops someone who can read the Script properties from learning the password; that already requires access to the PetPals Google account. Hashing in the browser would add nothing, because the hash would then work as the password. The real protection in transit is HTTPS, which both Netlify and Google always use.
+
+**To change the password later:** add `NEW_PASSWORD` again and run `setup()`. Everyone currently logged in is logged out at once.
+
+### 1.4 Deploy the API
+1. Click **Deploy, New deployment**.
+2. Click the gear next to "Select type" and choose **Web app**.
+3. Description: `PetPals API v1`
+   * Execute as: **Me**
+   * Who has access: **Anyone**
+4. Click **Deploy** and copy the **Web app URL**. It looks like `https://script.google.com/macros/s/AKfy.../exec`.
+5. Test it: paste the URL into a browser. You should see `{"ok":true,"result":"PetPals API is running"}`.
+
+**After editing Code.gs later:** Deploy, **Manage deployments**, pencil icon, Version: **New version**, Deploy. This keeps the same URL. Creating a *new* deployment gives a new URL, and you would have to update Netlify.
+
+## Part 2: Put the code on GitHub
+
+### 2.1 Create the repository
+1. Sign in to github.com (create a PetPals account or an organisation if the group does not have one, so it survives handovers).
+2. Click **+**, **New repository**.
+   * Name: `petpals-care`
+   * Visibility: **Private** is fine; Netlify can still read it.
+   * Do **not** tick "Add a README" (the code already has one).
+3. Click **Create repository** and copy the URL, for example `https://github.com/petpals-iimc/petpals-care.git`.
+
+### 2.2 Push the code
+This folder is already a git repository with one commit. On a computer with git installed, in a terminal inside the project folder:
+
+```
+git remote add origin https://github.com/petpals-iimc/petpals-care.git
+git branch -M main
+git push -u origin main
+```
+
+Git asks you to sign in to GitHub the first time (a browser window or a personal access token).
+
+No terminal? On the new empty repository page click **uploading an existing file**, drag in every file and folder **except** `node_modules` and `dist`, and commit.
+
+## Part 3: Host on Netlify
+
+### 3.1 Connect the repository
+1. Sign in at app.netlify.com. Signing in **with GitHub** is easiest.
+2. **Add new project** (or "Add new site"), **Import an existing project**, **GitHub**.
+3. Authorise Netlify and pick the `petpals-care` repository.
+4. Build settings are read from `netlify.toml`, so you should see:
+   * Build command: `npm run build`
+   * Publish directory: `dist`
+
+### 3.2 Add the API URL
+Before (or right after) the first deploy:
+1. On the deploy setup page, click **Add environment variables** (or later: **Site configuration, Environment variables, Add a variable**).
+2. Key: `VITE_API_URL`
+   Value: the Apps Script web app URL from step 1.4.
+3. Click **Deploy**. The build takes about a minute.
+
+If `VITE_API_URL` is missing, the site runs in **demo mode** with test data and a yellow "Demo" banner. That banner is how you can tell the variable is not set.
+
+If you add or change the variable after deploying: **Deploys, Trigger deploy, Deploy site**. Vite reads the variable at build time, so a rebuild is needed.
+
+### 3.3 Nice address
+**Site configuration, Change site name**, for example `petpals-iimc` gives `https://petpals-iimc.netlify.app`. A custom domain can be added later under **Domain management**.
+
+### 3.4 Automatic updates
+Every push to the `main` branch on GitHub rebuilds and republishes the site automatically.
+
+## Part 4: Check that everything works
+
+1. Open the Netlify address. No yellow "Demo" banner should show, and the animals from the Sheet should appear.
+2. Click **Volunteer login**, enter the password: a red "Editing on" bar appears.
+3. Add a test update on an animal, then check that a new row appears in the **Case Updates** sheet.
+4. Upload a photo: it appears in Drive, folder `PetPals Photos`, and in the **Photos** sheet.
+5. Open the site in a private window: no edit buttons, and no caretaker names or phone numbers.
+6. Delete the test rows and replace the test animals and areas with real ones.
+
+## Running it on your own computer (optional, for developers)
+
+Needs Node.js 22.
+
+```
+npm install
+cp .env.example .env.local      (then paste the API URL into .env.local, or leave it empty for the demo)
+npm run dev
+```
+
+Open the address it prints (usually http://localhost:5173). `npm run build` checks types and builds into `dist`.
+
+## Troubleshooting
+
+* **"Could not load data: Server error 401/403"**: the deployment's "Who has access" is not **Anyone**. Edit the deployment.
+* **"No edit password set yet"**: run `setup()` after adding `NEW_PASSWORD`.
+* **Changes to Code.gs have no effect**: you saved but did not deploy a **New version** (step 1.4).
+* **"Too many wrong attempts"**: wait 15 minutes. This protects against password guessing.
+* **Photos do not show**: the photo file's sharing must be "Anyone with the link". The script sets this on upload; files added to Drive by hand need it set manually.
+* **Login keeps expiring**: logins last 6 hours (`SESSION_HOURS` in Code.gs). Running `setup()` with a new password logs everyone out.

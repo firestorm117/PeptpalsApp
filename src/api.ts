@@ -1,0 +1,42 @@
+import type { Api, DB, LoginResult, PhotoUpload, SaveItem, SaveResult } from './types';
+import { demoApi } from './demo/demoApi';
+
+/** Apps Script web app URL, set in Netlify (Site configuration, Environment variables) or .env.local */
+const API_URL = (import.meta.env.VITE_API_URL as string | undefined)?.trim();
+
+export const isDemo = !API_URL;
+
+/**
+ * Every call is a POST with a text/plain body. Apps Script cannot answer CORS
+ * preflight requests, and text/plain keeps the request "simple" so no preflight is sent.
+ */
+async function rpc<T>(action: string, payload: Record<string, unknown> = {}): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(API_URL as string, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action, ...payload }),
+      redirect: 'follow'
+    });
+  } catch {
+    throw new Error('No connection to the server. Check your internet.');
+  }
+  if (!res.ok) throw new Error(`Server error ${res.status}`);
+  const body = (await res.json()) as { ok: boolean; result?: T; error?: string };
+  if (!body.ok) throw new Error(body.error || 'Server error');
+  return body.result as T;
+}
+
+const liveApi: Api = {
+  getAll: token => rpc<DB>('getAll', { token }),
+  login: password => rpc<LoginResult>('login', { password }),
+  logout: token => rpc<DB>('logout', { token }),
+  saveMany: (token, items: SaveItem[]) => rpc<SaveResult>('saveMany', { token, items }),
+  uploadPhoto: (token, photo: PhotoUpload) => rpc<SaveResult>('uploadPhoto', { token, photo }),
+  setPrimaryPhoto: (token, photoId: string) => rpc<SaveResult>('setPrimaryPhoto', { token, photoId })
+};
+
+export const api: Api = isDemo ? demoApi : liveApi;
+
+export const isAuthError = (e: unknown) => e instanceof Error && e.message.startsWith('AUTH');

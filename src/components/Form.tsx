@@ -1,0 +1,136 @@
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+
+export type FieldType = 'text' | 'number' | 'date' | 'select' | 'textarea' | 'file' | 'password' | 'tel';
+export type Option = string | [value: string, label: string];
+
+export interface Field {
+  k: string;
+  label?: string;
+  type?: FieldType;
+  options?: Option[];
+  req?: boolean;
+  full?: boolean;
+  hint?: string;
+}
+
+export interface Values {
+  text: Record<string, string>;
+  num: (k: string) => number | '';
+  files: (k: string) => File[];
+}
+
+export interface FormConfig {
+  title: string;
+  intro?: string;
+  fields: Field[];
+  initial?: object;
+  submitLabel?: string;
+  onSave(v: Values): Promise<void>;
+}
+
+/** Throw this from onSave to show its message in the form instead of the generic one. */
+export class UserError extends Error {}
+
+export function Select({ id, value, options, empty, onChange }: {
+  id?: string; value: string; options: Option[]; empty?: string; onChange(v: string): void;
+}) {
+  return (
+    <select id={id} value={value} onChange={e => onChange(e.target.value)}>
+      {empty != null && <option value="">{empty}</option>}
+      {options.map(o => {
+        const [v, l] = Array.isArray(o) ? o : [o, o];
+        return <option key={v} value={v}>{l}</option>;
+      })}
+    </select>
+  );
+}
+
+export function FormModal({ cfg, onClose }: { cfg: FormConfig; onClose(): void }) {
+  const [text, setText] = useState<Record<string, string>>(() =>
+    Object.fromEntries(cfg.fields.map(f => [f.k, (cfg.initial as Record<string, unknown> | undefined)?.[f.k] == null ? '' : String((cfg.initial as Record<string, unknown>)[f.k])]))
+  );
+  const [files, setFiles] = useState<Record<string, File[]>>({});
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+  const firstRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    firstRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !busy) onClose(); };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [onClose, busy]);
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    for (const f of cfg.fields) {
+      const empty = f.type === 'file' ? !(files[f.k]?.length) : !text[f.k]?.trim();
+      if (f.req && empty) { setErr(`${f.label ?? f.k} is required.`); return; }
+    }
+    setErr('');
+    setBusy(true);
+    const trimmed = Object.fromEntries(Object.entries(text).map(([k, v]) => [k, v.trim()]));
+    try {
+      await cfg.onSave({
+        text: trimmed,
+        num: k => (trimmed[k] === '' || trimmed[k] == null ? '' : Number(trimmed[k])),
+        files: k => files[k] ?? []
+      });
+      onClose();
+    } catch (ex) {
+      setBusy(false);
+      setErr(ex instanceof UserError ? ex.message : 'Not saved. Check your connection and try again.');
+    }
+  }
+
+  const set = (k: string) => (v: string) => setText(t => ({ ...t, [k]: v }));
+
+  return (
+    <div className="ovl" onMouseDown={e => { if (e.target === e.currentTarget && !busy) onClose(); }}>
+      <div className="sheet" role="dialog" aria-modal="true" aria-labelledby="mt">
+        <h2 id="mt">{cfg.title}</h2>
+        {cfg.intro && <p className="muted small intro">{cfg.intro}</p>}
+        <form className="form" onSubmit={submit} noValidate>
+          {cfg.fields.map((f, i) => {
+            const id = 'f_' + f.k.replace(/\W/g, '');
+            const ref = i === 0 ? (el: HTMLElement | null) => { firstRef.current = el; } : undefined;
+            let input;
+            if (f.type === 'select') {
+              input = (
+                <select id={id} ref={ref} value={text[f.k]} onChange={e => set(f.k)(e.target.value)}>
+                  <option value="">{f.req ? 'Choose…' : ''}</option>
+                  {(f.options ?? []).map(o => {
+                    const [v, l] = Array.isArray(o) ? o : [o, o];
+                    return <option key={v} value={v}>{l}</option>;
+                  })}
+                </select>
+              );
+            } else if (f.type === 'textarea') {
+              input = <textarea id={id} ref={ref} value={text[f.k]} onChange={e => set(f.k)(e.target.value)} />;
+            } else if (f.type === 'file') {
+              input = <input id={id} ref={ref} type="file" accept="image/*" multiple onChange={e => setFiles(s => ({ ...s, [f.k]: [...(e.target.files ?? [])] }))} />;
+            } else {
+              input = (
+                <input id={id} ref={ref} type={f.type ?? 'text'} value={text[f.k]} onChange={e => set(f.k)(e.target.value)}
+                  {...(f.type === 'number' ? { min: 0, step: 'any', inputMode: 'decimal' as const } : {})}
+                  {...(f.type === 'password' ? { autoComplete: 'current-password' } : {})} />
+              );
+            }
+            return (
+              <label key={f.k} className={f.full ? 'full' : undefined}>
+                <span>{f.label ?? f.k}{f.req && <span className="req"> *</span>}</span>
+                {input}
+                {f.hint && <span className="hint">{f.hint}</span>}
+              </label>
+            );
+          })}
+          <div className="err full" role="alert">{err}</div>
+          <div className="row full end">
+            <button type="button" className="btn" onClick={onClose} disabled={busy}>Cancel</button>
+            <button className="btn pri" disabled={busy}>{busy ? 'Saving…' : cfg.submitLabel ?? 'Save'}</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
