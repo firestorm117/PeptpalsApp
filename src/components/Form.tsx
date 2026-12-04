@@ -110,8 +110,11 @@ export function FormModal({ cfg, onClose }: { cfg: FormConfig; onClose(): void }
             } else if (f.type === 'file') {
               input = <input id={id} ref={ref} type="file" accept="image/*" multiple onChange={e => setFiles(s => ({ ...s, [f.k]: [...(e.target.files ?? [])] }))} />;
             } else {
+              // A date typed in the Sheet as free text (e.g. "March 2025") would be wiped by a date picker,
+              // so show it as plain text instead and let the volunteer fix it.
+              const oddDate = f.type === 'date' && !!text[f.k] && !/^\d{4}-\d{2}-\d{2}$/.test(text[f.k]);
               input = (
-                <input id={id} ref={ref} type={f.type ?? 'text'} value={text[f.k]} onChange={e => set(f.k)(e.target.value)}
+                <input id={id} ref={ref} type={oddDate ? 'text' : f.type ?? 'text'} value={text[f.k]} onChange={e => set(f.k)(e.target.value)}
                   {...(f.type === 'number' ? { min: 0, step: 'any', inputMode: 'decimal' as const } : {})}
                   {...(f.type === 'password' ? { autoComplete: 'current-password' } : {})} />
               );
@@ -121,6 +124,9 @@ export function FormModal({ cfg, onClose }: { cfg: FormConfig; onClose(): void }
                 <span>{f.label ?? f.k}{f.req && <span className="req"> *</span>}</span>
                 {input}
                 {f.hint && <span className="hint">{f.hint}</span>}
+                {f.type === 'date' && !!text[f.k] && !/^\d{4}-\d{2}-\d{2}$/.test(text[f.k]) && (
+                  <span className="hint">Not a full date in the Sheet. Type it as YYYY-MM-DD, or clear it if unknown.</span>
+                )}
               </label>
             );
           })}

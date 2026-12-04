@@ -14,7 +14,7 @@ export function today(): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 export function dayNum(s?: string): number | null {
-  if (!s) return null;
+  if (!s || !/^\d{4}-\d{2}-\d{2}/.test(String(s))) return null;
   const [y, m, d] = String(s).slice(0, 10).split('-').map(Number);
   if (!y || !m || !d) return null;
   return Date.UTC(y, m - 1, d) / 864e5;
@@ -29,9 +29,11 @@ export function since(s?: string): number | null {
   const t = dayNum(today());
   return d == null || t == null ? null : t - d;
 }
+/** Formats yyyy-mm-dd nicely. Anything else typed in the Sheet is shown as it is. */
 export function fmtDate(s?: string): string {
+  if (!s) return '';
   const d = dayNum(s);
-  if (d == null) return '';
+  if (d == null || Number.isNaN(d)) return String(s);
   return new Date(d * 864e5).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 }
 export function ago(s?: string): string {
@@ -56,17 +58,54 @@ export function medInfo(m: Med): MedInfo {
 /** Assumes a yearly rabies booster. Change 365 if your vet advises otherwise. */
 export function vaccine(a: Animal): { status: string; next?: string } {
   const d = a['Rabies Vaccine Date'];
-  if (!d) return { status: 'Not vaccinated' };
+  if (!d) return { status: 'No record' };
+  if (dayNum(d) == null) return { status: 'Check date' };
   const next = addDays(d, 365);
   const left = (dayNum(next) ?? 0) - (dayNum(today()) ?? 0);
   return { next, status: left < 0 ? 'Overdue' : left <= 30 ? 'Due soon' : 'OK' };
+}
+
+/* ===== missing data ===== */
+
+/**
+ * Makes every record safe to display: blank cells become '', numbers typed in the
+ * Sheet (a name like 7) become text, stray spaces are trimmed, photos without a URL are dropped.
+ */
+export function normalize(d: DB): DB {
+  const clean = <T,>(rows: T[] | undefined): T[] =>
+    (rows ?? []).map(r => Object.fromEntries(
+      Object.entries(r as object).map(([k, v]) => [k, v == null ? '' : typeof v === 'string' ? v.trim() : String(v)])
+    ) as T);
+  return {
+    ...d,
+    areas: clean(d.areas),
+    animals: clean(d.animals),
+    cases: clean(d.cases),
+    meds: clean(d.meds),
+    updates: clean(d.updates),
+    photos: clean(d.photos).filter(p => p['Photo URL']),
+    lists: Object.fromEntries(Object.entries(d.lists ?? {}).map(([k, v]) => [k, (v ?? []).map(String).filter(Boolean)])),
+    canEdit: !!d.canEdit
+  };
+}
+
+export const nameOf = (a?: Pick<Animal, 'Name'>) => a?.Name || 'Unnamed';
+export const problemOf = (c: Case) => c['Problem Type'] || 'Problem not specified';
+export const sevClass = (s?: string) => (SEVERITIES.includes(s ?? '') ? s : 'none');
+export const sevLabel = (s?: string) => (SEVERITIES.includes(s ?? '') ? s : 'Not rated');
+/** Joins the parts that have a value with " · ". */
+export const parts = (...p: unknown[]) => p.filter(x => x !== '' && x != null && x !== false).map(String).join(' · ');
+/** "day 3" counted from the report date, or '' when the date is missing. */
+export function caseDay(c: Case): string {
+  const n = since(c['Date Reported']);
+  return n == null ? '' : `day ${n + 1}`;
 }
 
 /* ===== lookups ===== */
 
 export const findAnimal = (db: DB, id?: string) => db.animals.find(a => a['Animal ID'] === id);
 export const findArea = (db: DB, id?: string) => db.areas.find(a => a['Area ID'] === id);
-export const areaName = (db: DB, id?: string) => findArea(db, id)?.['Area Name'] || id || 'No area';
+export const areaName = (db: DB, id?: string) => findArea(db, id)?.['Area Name'] || id || 'Area not recorded';
 export const openCases = (db: DB, id: string): Case[] =>
   db.cases.filter(c => c['Animal ID'] === id && OPEN_STATUSES.includes(c['Case Status']));
 export const medsOf = (db: DB, caseId: string): Med[] => db.meds.filter(m => m['Case ID'] === caseId);
@@ -76,6 +115,7 @@ export const photosOf = (db: DB, id: string): Photo[] =>
   db.photos
     .filter(p => p['Animal ID'] === id)
     .sort((a, b) => Number(b.Primary === 'Yes') - Number(a.Primary === 'Yes'));
+export const sortByName = (a: Animal, b: Animal) => nameOf(a).localeCompare(nameOf(b));
 export const coverOf = (db: DB, a: Animal) => photosOf(db, a['Animal ID'])[0]?.['Photo URL'] || placeholder(a);
 export const zonesOf = (db: DB) => [...new Set(db.areas.map(a => a.Zone).filter((z): z is string => !!z))];
 
@@ -99,7 +139,7 @@ export function matchesFilters(db: DB, a: Animal, f: Filters): boolean {
   if (f.need === 'injured' && !openCases(db, a['Animal ID']).length) return false;
   if (f.need === 'unseen' && !(onCampus && (since(a['Last Seen Date']) ?? 0) >= 3)) return false;
   if (f.need === 'vaccine' && !(onCampus && vaccine(a).status === 'Overdue')) return false;
-  if (f.need === 'unster' && !(onCampus && a.Sterilised !== 'Yes')) return false;
+  if (f.need === 'unster' && !(onCampus && a.Sterilised === 'No')) return false;
   if (f.q) {
     const q = f.q.toLowerCase();
     const hay = [a.Name, a['Animal ID'], a['Colour / Markings'], a.Caretaker];

@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { api, isAuthError } from './api';
 import type { DB, SaveResult } from './types';
-import { load, store } from './utils';
+import { load, normalize, store } from './utils';
 import type { FormConfig } from './components/Form';
 
 interface AppState {
@@ -29,7 +29,8 @@ interface ProviderProps {
 }
 
 export function AppProvider({ children }: ProviderProps) {
-  const [db, setDb] = useState<DB | null>(null);
+  const [db, setDbRaw] = useState<DB | null>(null);
+  const setDb = useCallback((d: DB) => setDbRaw(normalize(d)), []);
   const [error, setError] = useState('');
   const [token, setTokenState] = useState<string>(() => load('pp_token', ''));
   const [toastMsg, setToastMsg] = useState('');
@@ -88,7 +89,7 @@ export function AppProvider({ children }: ProviderProps) {
         setDb(d);
       }
     };
-  }, [db, token, setToken]);
+  }, [db, token, setToken, setDb]);
 
   const status = error ? 'error' : value ? 'ready' : 'loading';
   const ui = children({ status, error, toast: toastMsg, form, closeForm: () => setForm(null) });

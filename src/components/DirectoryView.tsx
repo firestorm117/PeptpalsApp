@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router';
 import { useApp } from '../store';
 import { useForms } from '../useForms';
-import { areaName, coverOf, EMPTY_FILTERS, load, matchesFilters, NEEDS, openCases, store, vaccine, zonesOf, type Filters } from '../utils';
+import { areaName, coverOf, EMPTY_FILTERS, load, matchesFilters, nameOf, NEEDS, openCases, parts, problemOf, sortByName, store, vaccine, zonesOf, type Filters } from '../utils';
 import { Img } from './Img';
 import { Select } from './Form';
 
@@ -19,8 +19,10 @@ export function DirectoryView() {
 
   const list = db.animals
     .filter(a => matchesFilters(db, a, f))
-    .sort((a, b) => Number(openCases(db, b['Animal ID']).length > 0) - Number(openCases(db, a['Animal ID']).length > 0) || a.Name.localeCompare(b.Name));
+    .sort((a, b) => Number(openCases(db, b['Animal ID']).length > 0) - Number(openCases(db, a['Animal ID']).length > 0) || sortByName(a, b));
   const dogs = list.filter(a => a.Species === 'Dog').length;
+  const cats = list.filter(a => a.Species === 'Cat').length;
+  const other = list.length - dogs - cats;
   const areaOpts = db.areas.filter(a => !f.zone || a.Zone === f.zone).map(a => [a['Area ID'], a['Area Name']] as [string, string]);
   const total = (sp: string) => db.animals.filter(a => a.Species === sp).length;
 
@@ -48,7 +50,7 @@ export function DirectoryView() {
           <label>Needs attention<Select value={f.need} options={NEEDS} empty="Any" onChange={need => upd({ need })} /></label>
         </div>
         <div className="sec">
-          <span><b>{list.length}</b> shown: {dogs} dogs, {list.length - dogs} cats</span>
+          <span><b>{list.length}</b> shown: {dogs} dogs, {cats} cats{other > 0 && `, ${other} species unknown`}</span>
           <span className="row">
             <button className="btn" onClick={() => setF(EMPTY_FILTERS)}>Clear filters</button>
             {canEdit && <button className="btn pri" onClick={() => animalForm()}>+ Add animal</button>}
@@ -62,11 +64,11 @@ export function DirectoryView() {
               const cls = st === 'Missing' ? 'miss' : /Deceased|Adopted|Relocated/.test(st) ? 'gone' : '';
               return (
                 <Link key={a['Animal ID']} to={`/animal/${a['Animal ID']}`} className="card">
-                  <Img src={coverOf(db, a)} animal={a} alt={a.Name} />
-                  <div className="nm"><b>{a.Name}</b><span className="tag">{a['Animal ID']}</span></div>
-                  <div className="sub2">{a.Species} · {areaName(db, a['Area ID'])}</div>
+                  <Img src={coverOf(db, a)} animal={a} alt={nameOf(a)} />
+                  <div className="nm"><b className={a.Name ? '' : 'nr'}>{nameOf(a)}</b><span className="tag">{a['Animal ID']}</span></div>
+                  <div className="sub2">{parts(a.Species || 'Species unknown', areaName(db, a['Area ID']))}</div>
                   <div className="badges">
-                    {oc.length ? <span className="st inj">Injured: {oc[0]['Problem Type']}</span> : <span className={`st ${cls}`}>{st}</span>}
+                    {oc.length ? <span className="st inj">Injured: {problemOf(oc[0])}</span> : <span className={`st ${cls}`}>{st || 'Status unknown'}</span>}
                     {st === 'Active on campus' && vaccine(a).status === 'Overdue' && <span className="st miss">Vaccine due</span>}
                   </div>
                 </Link>

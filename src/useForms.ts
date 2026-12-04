@@ -3,7 +3,7 @@ import { api } from './api';
 import { useApp } from './store';
 import type { Animal, Draft, SaveItem } from './types';
 import { UserError, type Field, type Values } from './components/Form';
-import { areaName, fmtDate, OPEN_STATUSES, openCases, shrinkImage, today, load, store } from './utils';
+import { areaName, fmtDate, nameOf, OPEN_STATUSES, openCases, problemOf, shrinkImage, sortByName, today, load, store } from './utils';
 
 const myName = () => load('pp_name', '');
 const rememberName = (n: string) => { if (n) store('pp_name', n); };
@@ -25,8 +25,8 @@ export function useForms() {
   const animalOptions = (): [string, string][] =>
     db.animals
       .filter(a => a.Status !== 'Deceased')
-      .sort((a, b) => a.Name.localeCompare(b.Name))
-      .map(a => [a['Animal ID'], `${a.Name} (${a['Animal ID']}, ${areaName(db, a['Area ID'])})`]);
+      .sort(sortByName)
+      .map(a => [a['Animal ID'], `${nameOf(a)} (${a['Animal ID']}, ${areaName(db, a['Area ID'])})`]);
 
   async function uploadFiles(files: File[], meta: { animalId: string; caseId?: string; caption?: string; date?: string; by?: string; primary?: boolean }) {
     for (let i = 0; i < files.length; i += 1) {
@@ -50,7 +50,7 @@ export function useForms() {
     ];
     if (!a) fields.push({ k: 'photos', label: 'Photos', type: 'file', full: true, hint: 'Optional. You can pick several.' });
     openForm({
-      title: a ? `Edit ${a.Name}` : 'Add an animal',
+      title: a ? `Edit ${nameOf(a)}` : 'Add an animal',
       intro: a ? undefined : 'An ID like D013 or C009 is given automatically.',
       fields,
       initial: a ?? { Status: 'Active on campus', 'Last Seen Date': today() },
@@ -178,7 +178,7 @@ export function useForms() {
       fields: [
         { k: 'photos', label: 'Photos', type: 'file', req: true, full: true }, { k: 'Caption', full: true },
         { k: 'Date Taken', type: 'date' }, { k: 'Uploaded By' },
-        { k: 'Case ID', label: 'Link to injury case', type: 'select', options: oc.map(c => [c['Case ID'], `${c['Case ID']}: ${c['Problem Type']}`] as [string, string]) },
+        { k: 'Case ID', label: 'Link to injury case', type: 'select', options: oc.map(c => [c['Case ID'], `${c['Case ID']}: ${problemOf(c)}`] as [string, string]) },
         { k: 'Primary', label: 'Use first photo as cover', type: 'select', options: ['No', 'Yes'] }
       ],
       initial: { 'Date Taken': today(), 'Uploaded By': myName(), Primary: 'No' },

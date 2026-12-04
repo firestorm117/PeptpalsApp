@@ -22,8 +22,13 @@ button { cursor: pointer; }
 .tab .n { background: #ef5b3c; color: #fff; border-radius: 999px; padding: 1px 8px; margin-left: 6px; font-size: 13px; }
 .cta { background: #ffc845; color: #24305e; border: 0; border-radius: 999px; padding: 9px 16px; font-weight: 700; min-height: 44px; white-space: nowrap; }
 .note { background: #fff1c9; color: #5c4400; font-size: 14px; padding: 8px max(4vw, 14px); }
-.note.edit { background: #ffe4dc; color: #7a2410; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .narrow { display: none; }
+.iconbtn { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 44px; min-height: 44px; padding: 0 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,.35); background: transparent; color: #fff; font-weight: 600; font-size: 15px; }
+.iconbtn:hover { background: rgba(255,255,255,.12); }
+.iconbtn svg { width: 20px; height: 20px; flex: none; }
+.on-dot { position: absolute; top: 5px; right: 5px; width: 9px; height: 9px; border-radius: 50%; background: #ffc845; box-shadow: 0 0 0 2px #24305e; }
+.nr { color: #8a8fa8; font-style: italic; font-weight: 400; }
+.s-none { background: #8a8fa8; } .d-none { background: #c5c8d6; }
 .linkb { background: none; border: 0; color: inherit; font-weight: 700; text-decoration: underline; padding: 6px 0; min-height: 32px; }
 
 .band { background: #24305e; color: #fff; padding: clamp(22px, 4vw, 44px) max(4vw, 14px) clamp(52px, 5vw, 64px); }
@@ -110,7 +115,7 @@ dl.kv dt { color: #5d6178; } dl.kv dd { margin: 0; font-weight: 500; }
 .inj .hd { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; align-items: flex-start; }
 .inj .hd h2 { margin-top: 4px; }
 .med { display: grid; gap: 4px; padding: 10px 0; border-top: 1px solid #eef0f8; }
-.med:first-of-type { border-top: 0; }
+h3 + .med { border-top: 0; }
 .bar { height: 8px; background: #eef0f8; border-radius: 99px; overflow: hidden; }
 .bar i { display: block; height: 100%; background: #24305e; border-radius: 99px; }
 .tl { list-style: none; margin: 8px 0 0; padding: 0; }
@@ -138,6 +143,7 @@ details.hist summary { cursor: pointer; font-weight: 600; min-height: 32px; }
   .case h3 { font-size: 18px; }
   .nav { width: 100%; }
   .nav .tab, .nav .cta { flex: 1; padding: 9px 6px; font-size: 14px; }
+  .nav .iconbtn { flex: none; padding: 0; }
   .wide { display: none; }
   .narrow { display: inline; }
 }

@@ -1,7 +1,7 @@
 // In-memory stand in for the Apps Script API. Used when VITE_API_URL is not set.
 import raw from './data.json';
 import type { Api, DB, Draft, Photo, SaveItem, TableKey } from '../types';
-import { placeholder } from '../utils';
+import { nameOf, placeholder } from '../utils';
 
 export const DEMO_PASSWORD = 'demo123';
 
@@ -26,7 +26,7 @@ db.animals.forEach((a, i) => {
       'Photo ID': 'PH-' + String(db.photos.length + 1).padStart(4, '0'),
       'Animal ID': a['Animal ID'],
       'Photo URL': placeholder(a, `Test photo ${k} of ${n}`),
-      Caption: k === 1 ? `${a.Name}, cover photo (test)` : `Test photo ${k}`,
+      Caption: k === 1 ? `${nameOf(a)}, cover photo (test)` : `Test photo ${k}`,
       'Date Taken': a['Added On'],
       Primary: k === 1 ? 'Yes' : 'No',
       'Uploaded By': 'Test Student'
