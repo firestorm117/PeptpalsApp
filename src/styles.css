@@ -26,7 +26,7 @@ button { cursor: pointer; }
 .iconbtn { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 44px; min-height: 44px; padding: 0 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,.35); background: transparent; color: #fff; font-weight: 600; font-size: 15px; }
 .iconbtn:hover { background: rgba(255,255,255,.12); }
 .iconbtn svg { width: 20px; height: 20px; flex: none; }
-.on-dot { position: absolute; top: 5px; right: 5px; width: 9px; height: 9px; border-radius: 50%; background: #ffc845; box-shadow: 0 0 0 2px #24305e; }
+.on-dot { position: absolute; top: -1px; right: -1px; width: 11px; height: 11px; border-radius: 50%; background: #ffc845; box-shadow: 0 0 0 2px #24305e; }
 .nr { color: #8a8fa8; font-style: italic; font-weight: 400; }
 .s-none { background: #8a8fa8; } .d-none { background: #c5c8d6; }
 .linkb { background: none; border: 0; color: inherit; font-weight: 700; text-decoration: underline; padding: 6px 0; min-height: 32px; }
@@ -142,7 +142,9 @@ details.hist summary { cursor: pointer; font-weight: 600; min-height: 32px; }
   .case { grid-template-columns: 84px minmax(0, 1fr); }
   .case h3 { font-size: 18px; }
   .nav { width: 100%; }
-  .nav .tab, .nav .cta { flex: 1; padding: 9px 6px; font-size: 14px; }
+  .nav { gap: 4px; }
+  .nav .tab, .nav .cta { flex: 1 1 auto; padding: 9px 10px; font-size: 14px; }
+  .tab .n { margin-left: 4px; padding: 1px 7px; }
   .nav .iconbtn { flex: none; padding: 0; }
   .wide { display: none; }
   .narrow { display: inline; }
@@ -156,3 +158,16 @@ details.hist summary { cursor: pointer; font-weight: 600; min-height: 32px; }
 .pw input { padding-right: 68px; }
 .pwtoggle { position: absolute; top: 0; right: 0; height: 100%; min-width: 60px; padding: 0 12px; border: 0; background: transparent; color: #24305e; font-weight: 700; font-size: 14px; border-radius: 0 10px 10px 0; cursor: pointer; }
 .pwtoggle:hover { background: rgba(36,48,94,.08); }
+
+/* Hosting badges (for example "Powered by Netlify") float over the bottom right corner on phones.
+   Keep the buttons of the bottom sheet and the toast clear of that corner. */
+@media (max-width: 699px) {
+  .sheet { padding-bottom: 84px; }
+  .toast { bottom: 84px; }
+}
+@media (max-width: 380px) {
+  .nav { gap: 2px; }
+  .nav .tab, .nav .cta { padding: 9px 7px; font-size: 13px; }
+  .tab .n { margin-left: 3px; padding: 1px 6px; font-size: 12px; }
+  .nav .iconbtn { min-width: 40px; min-height: 40px; }
+}
