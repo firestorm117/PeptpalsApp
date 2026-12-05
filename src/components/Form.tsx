@@ -55,12 +55,19 @@ export function FormModal({ cfg, onClose }: { cfg: FormConfig; onClose(): void }
   const [showPw, setShowPw] = useState(false);
   const firstRef = useRef<HTMLElement | null>(null);
 
+  // Focus the first box once, when the form opens. Not on phones: it would pop the keyboard up and scroll the form.
   useEffect(() => {
-    firstRef.current?.focus();
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !busy) onClose(); };
+    if (window.matchMedia?.('(pointer: fine)').matches) firstRef.current?.focus();
+  }, []);
+
+  // Escape closes the form unless a save is running. Kept apart from the focus effect so a save never moves focus.
+  const live = useRef({ busy, onClose });
+  live.current = { busy, onClose };
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !live.current.busy) live.current.onClose(); };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [onClose, busy]);
+  }, []);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -89,9 +96,11 @@ export function FormModal({ cfg, onClose }: { cfg: FormConfig; onClose(): void }
   return (
     <div className="ovl" onMouseDown={e => { if (e.target === e.currentTarget && !busy) onClose(); }}>
       <div className="sheet" role="dialog" aria-modal="true" aria-labelledby="mt">
+        {busy && <div className="saving" role="status"><i className="spin" />Saving. This can take a few seconds.</div>}
         <h2 id="mt">{cfg.title}</h2>
         {cfg.intro && <p className="muted small intro">{cfg.intro}</p>}
-        <form className="form" onSubmit={submit} noValidate>
+        <form className="form" onSubmit={submit} noValidate aria-busy={busy}>
+          <fieldset className="fields" disabled={busy}>
           {cfg.fields.map((f, i) => {
             const id = 'f_' + f.k.replace(/\W/g, '');
             const ref = i === 0 ? (el: HTMLElement | null) => { firstRef.current = el; } : undefined;
@@ -142,8 +151,9 @@ export function FormModal({ cfg, onClose }: { cfg: FormConfig; onClose(): void }
               </label>
             );
           })}
+          </fieldset>
           <div className="err full" role="alert">{err}</div>
-          <div className="row full end">
+          <div className="row full end savebar">
             <button type="button" className="btn" onClick={onClose} disabled={busy}>Cancel</button>
             <button className="btn pri" disabled={busy}>{busy ? 'Saving…' : cfg.submitLabel ?? 'Save'}</button>
           </div>
