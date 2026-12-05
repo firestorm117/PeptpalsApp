@@ -285,7 +285,7 @@ export function placeholder(a?: Pick<Animal, 'Animal ID' | 'Species'>, label = '
     : '<ellipse cx="62" cy="66" rx="16" ry="30" fill="#3b3f58" transform="rotate(-20 62 66)"/><ellipse cx="138" cy="66" rx="16" ry="30" fill="#3b3f58" transform="rotate(20 138 66)"/>';
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><rect width="200" height="200" fill="${colours[h % colours.length]}"/>${ears}` +
     '<circle cx="100" cy="100" r="46" fill="#3b3f58"/><circle cx="84" cy="94" r="5" fill="#fff"/><circle cx="116" cy="94" r="5" fill="#fff"/><ellipse cx="100" cy="114" rx="8" ry="6" fill="#fff"/>' +
-    `<text x="100" y="26" font-family="Inter,Arial" font-size="15" font-weight="600" text-anchor="middle" fill="#3b3f58">${escXml(label)}</text></svg>`;
+    (label ? `<text x="100" y="26" font-family="Inter,Arial" font-size="15" font-weight="600" text-anchor="middle" fill="#3b3f58">${escXml(label)}</text>` : '') + '</svg>';
   return 'data:image/svg+xml,' + encodeURIComponent(svg);
 }
 

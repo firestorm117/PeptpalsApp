@@ -11,7 +11,7 @@ export function Gallery({ animal, photos, onIndex }: Props) {
   const [i, setI] = useState(0);
   // Only the photo on screen and its neighbours are downloaded. The rest wait until you swipe to them.
   const [opened, setOpened] = useState<number[]>([0, 1]);
-  const slides: Partial<Photo>[] = photos.length ? photos : [{ 'Photo URL': placeholder(animal), Caption: 'No photos yet' }];
+  const slides: Partial<Photo>[] = photos.length ? photos : [{ 'Photo URL': placeholder(animal, ''), Caption: 'No photos yet' }];
   const n = slides.length;
 
   useEffect(() => { onIndex(i); }, [i, onIndex]);
