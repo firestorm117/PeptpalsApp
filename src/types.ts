@@ -15,6 +15,7 @@ export interface Animal {
   Species: string;
   Sex?: string;
   'Approx Age (yrs)'?: Cell;
+  'Approx Birth Date'?: Cell;
   'Colour / Markings'?: string;
   'Area ID': string;
   Status: string;

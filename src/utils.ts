@@ -112,10 +112,60 @@ export function caseDay(c: Case): string {
   return n == null ? '' : `day ${n + 1}`;
 }
 
+/* ===== age from an approximate birth date ===== */
+
+export const BIRTH = 'Approx Birth Date';
+
+/** True once the Animals sheet has the Approx Birth Date column. */
+export const hasBirthDates = (db: DB): boolean => db.animals.some(a => BIRTH in a);
+
+/** Whole months from the birth date to today, or null when there is no usable date. */
+export function ageMonths(a: Animal): number | null {
+  const b = String(a[BIRTH] ?? '');
+  if (dayNum(b) == null) return null;
+  const [y, m, d] = b.slice(0, 10).split('-').map(Number);
+  const [ty, tm, td] = today().split('-').map(Number);
+  const n = (ty - y) * 12 + (tm - m) - (td < d ? 1 : 0);
+  return n < 0 ? null : n;
+}
+
+/** Age in years with one decimal, for pre-filling the form. */
+export function ageYears(a: Animal): number | null {
+  const m = ageMonths(a);
+  if (m != null) return Math.round((m / 12) * 10) / 10;
+  const v = Number(a['Approx Age (yrs)']);
+  return a['Approx Age (yrs)'] !== '' && a['Approx Age (yrs)'] != null && Number.isFinite(v) ? v : null;
+}
+
+/** "5 months", "1 yr 3 mo", "4 yrs". Falls back to the old typed age when there is no birth date. */
+export function ageText(a: Animal): string {
+  const m = ageMonths(a);
+  if (m == null) {
+    const v = a['Approx Age (yrs)'];
+    return v === '' || v == null ? '' : `${v} yrs`;
+  }
+  if (m < 1) return 'under 1 month';
+  if (m < 12) return `${m} ${m === 1 ? 'month' : 'months'}`;
+  const y = Math.floor(m / 12);
+  const r = m % 12;
+  if (y >= 2 || r === 0) return `${y} ${y === 1 ? 'yr' : 'yrs'}`;
+  return `${y} yr ${r} mo`;
+}
+
+/** The birth date (yyyy-mm-dd) of an animal that is this many years old today. */
+export function dobFromAge(years: number): string {
+  const [y, m, d] = today().split('-').map(Number);
+  const total = y * 12 + (m - 1) - Math.round(years * 12);
+  const ny = Math.floor(total / 12);
+  const nm = (total % 12) + 1;
+  const day = Math.min(d, new Date(ny, nm, 0).getDate());
+  return `${ny}-${String(nm).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+}
+
 /* ===== extra columns added to the Animals sheet later ===== */
 
 /** Columns the site already knows how to show. */
-const ANIMAL_CORE = ['Animal ID', 'Name', 'Species', 'Sex', 'Approx Age (yrs)', 'Colour / Markings', 'Area ID', 'Status',
+const ANIMAL_CORE = ['Animal ID', 'Name', 'Species', 'Sex', 'Approx Age (yrs)', 'Approx Birth Date', 'Colour / Markings', 'Area ID', 'Status',
   'Sterilised', 'Sterilisation Date', 'Ear Notch', 'Rabies Vaccine Date', 'Deworming Date', 'Temperament',
   'Caretaker', 'Caretaker Phone', 'Notes', 'Added On'];
 /** Formula columns in the template: calculated by the Sheet, never typed. */

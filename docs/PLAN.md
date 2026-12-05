@@ -43,7 +43,7 @@ Change the `PUBLIC_HIDE` list at the top of `Code.gs` to show or hide more.
 Blue columns are formulas. The website writes only to the yellow columns.
 
 **Animals** (one row per animal)
-Animal ID (D001 for dogs, C001 for cats), Name, Species, Sex, Approx Age, Colour / Markings, Area ID, *Area Name*, Status (Active on campus, Missing, Adopted, Relocated, Deceased), Sterilised, Sterilisation Date, Ear Notch, Rabies Vaccine Date, *Next Vaccine Due*, *Vaccine Status*, Deworming Date, *Next Deworming Due*, *Currently Injured*, *Photo Count*, Temperament, Caretaker, Caretaker Phone, Notes, Added On
+Animal ID (D001 for dogs, C001 for cats), Name, Species, Sex, Approx Age (calculated from Approx Birth Date once the one-time `addBirthDateColumn` has run), Approx Birth Date, Colour / Markings, Area ID, *Area Name*, Status (Active on campus, Missing, Adopted, Relocated, Deceased), Sterilised, Sterilisation Date, Ear Notch, Rabies Vaccine Date, *Next Vaccine Due*, *Vaccine Status*, Deworming Date, *Next Deworming Due*, *Currently Injured*, *Photo Count*, Temperament, Caretaker, Caretaker Phone, Notes, Added On
 
 **Areas** (locations, kept separate so the location schema can change later)
 Area ID, Area Name, Zone, Description, *Dogs on Campus*, *Cats on Campus*, *Injured Now*

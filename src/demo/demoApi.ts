@@ -1,7 +1,7 @@
 // In-memory stand in for the Apps Script API. Used when VITE_API_URL is not set.
 import raw from './data.json';
 import type { Api, DB, Draft, Photo, SaveItem, TableKey } from '../types';
-import { nameOf, placeholder, publicCopy } from '../utils';
+import { BIRTH, dobFromAge, nameOf, placeholder, publicCopy } from '../utils';
 
 export const DEMO_PASSWORD = 'demo123';
 
@@ -12,6 +12,10 @@ const ID_COL: Record<TableKey, string> = {
 const PREFIX: Record<TableKey, string> = { animals: 'D', areas: 'A', cases: 'CS-', meds: 'MD-', updates: 'UP-', photos: 'PH-' };
 
 const db: Tables = JSON.parse(JSON.stringify(raw)) as Tables;
+db.animals.forEach(a => {
+  const yrs = Number(a['Approx Age (yrs)']);
+  a[BIRTH] = a['Approx Age (yrs)'] === '' || a['Approx Age (yrs)'] == null || !Number.isFinite(yrs) ? '' : dobFromAge(yrs);
+});
 db.animals.forEach((a, i) => {
   const n = 1 + (i % 3);
   for (let k = 1; k <= n; k += 1) {

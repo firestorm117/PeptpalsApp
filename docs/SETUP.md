@@ -212,6 +212,21 @@ It keeps the newest 8 copies. Older ones go to the Drive bin (restorable for 30 
 
 Photos are not copied, because they already live in Drive and the Sheet only stores their links.
 
+## Age is kept as a birth date (one time, 2 minutes)
+
+A typed age goes out of date every year. The site can instead keep an **Approx Birth Date** and work the age out itself, so it is always current ("5 months", "1 yr 3 mo", "4 yrs"). For strays the date is an estimate, which is fine.
+
+1. In the Sheet: **Extensions, Apps Script**. Reload the tab if it was already open.
+2. Choose **`addBirthDateColumn`** in the function dropdown and click **Run**. Allow the permission if asked.
+3. What it does, once:
+   * adds an **Approx Birth Date** column at the right end of the Animals sheet
+   * for every animal that has a typed age, fills in a birth date that many years ago (nothing is lost)
+   * turns **Approx Age (yrs)** into a calculated (blue) column, so do not type in it any more
+
+Safe to run twice. Until you run it, the site keeps working with the typed age exactly as before.
+
+On the site, the animal form then has **Approx age** and **Birth date (if known)**. Typing a new age saves it as a birth date that many years back. Typing a birth date uses that exactly. In the Sheet, type dates into **Approx Birth Date** only.
+
 ## Editing or deleting in the Sheet by hand
 
 Typing in cells is always safe. Deleting needs a little care:

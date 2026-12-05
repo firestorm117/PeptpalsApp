@@ -5,7 +5,7 @@ import { useApp } from '../store';
 import { useForms } from '../useForms';
 import type { Animal, Case } from '../types';
 import {
-  addDays, areaName, atVet, caseDay, cellOf, dayNum, extraAnimalFields, findAnimal, hasVetTracking, inputTypeFor, fmtDate, medInfo, medsOf, nameOf, OPEN_STATUSES, openCases,
+  addDays, ageText, areaName, atVet, caseDay, cellOf, dayNum, extraAnimalFields, findAnimal, hasVetTracking, inputTypeFor, fmtDate, medInfo, medsOf, nameOf, OPEN_STATUSES, openCases,
   parts, photosOf, problemOf, sevClass, sevLabel, updatesOf, vaccine, vetLine
 } from '../utils';
 import { Gallery } from './Gallery';
@@ -52,14 +52,15 @@ function AnimalPage({ a }: { a: Animal }) {
     const p = photos[photoIndex];
     if (p) save(api.setPrimaryPhoto(token, p['Photo ID'])).then(() => toast('Cover photo changed')).catch(() => undefined);
   };
-  const age = a['Approx Age (yrs)'] ? `about ${a['Approx Age (yrs)']} yrs` : '';
+  const ageStr = ageText(a);
+  const age = ageStr ? `about ${ageStr}` : '';
   const facts = parts(a.Species, a.Sex, age, areaName(db, a['Area ID']));
   const sterilised = a.Sterilised
     ? parts(a.Sterilised, a['Sterilisation Date'] && fmtDate(a['Sterilisation Date']), a['Ear Notch'] === 'Yes' && 'ear notched')
     : '';
   const deworm = a['Deworming Date'];
   const caretaker = parts(a.Caretaker, a['Caretaker Phone']);
-  const missingCount = [a.Species, a.Sex, a['Approx Age (yrs)'], a['Colour / Markings'], a.Sterilised, a['Rabies Vaccine Date'], a['Deworming Date'], a.Temperament]
+  const missingCount = [a.Species, a.Sex, ageStr, a['Colour / Markings'], a.Sterilised, a['Rabies Vaccine Date'], a['Deworming Date'], a.Temperament]
     .filter(v => !v).length;
 
   return (
