@@ -57,7 +57,6 @@ export function TopBar() {
                   <path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4" /><path d="M9 16l-4-4 4-4" /><path d="M5 12h11" />
                 </svg>
                 <span className="wide">Log out</span>
-                <i className="on-dot" aria-hidden="true" />
               </button>
             </>
           ) : syncing && token ? null : (
