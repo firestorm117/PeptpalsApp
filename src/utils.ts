@@ -166,14 +166,13 @@ export function dobFromAge(years: number): string {
 
 /** Columns the site already knows how to show. */
 const ANIMAL_CORE = ['Animal ID', 'Name', 'Species', 'Sex', 'Approx Age (yrs)', 'Approx Birth Date', 'Colour / Markings', 'Area ID', 'Status',
-  'Sterilised', 'Sterilisation Date', 'Ear Notch', 'Rabies Vaccine Date', 'Deworming Date', 'Temperament',
-  'Caretaker', 'Caretaker Phone', 'Notes', 'Added On'];
+  'Sterilised', 'Rabies Vaccine Date', 'Temperament', 'Notes', 'Added On'];
 /** Formula columns in the template: calculated by the Sheet, never typed. */
-const ANIMAL_FORMULAS = ['Area Name', 'Next Vaccine Due', 'Vaccine Status', 'Next Deworming Due',
-  'Currently Injured', 'Photo Count'];
+const ANIMAL_FORMULAS = ['Area Name', 'Next Vaccine Due', 'Vaccine Status', 'Currently Injured', 'Photo Count'];
 
 /** Columns the site no longer uses. They may stay in the Sheet; the site ignores them. */
-const ANIMAL_IGNORED = ['Last Seen Date', 'Days Since Seen'];
+const ANIMAL_IGNORED = ['Last Seen Date', 'Days Since Seen', 'Sterilisation Date', 'Ear Notch', 'Deworming Date', 'Next Deworming Due',
+  'Caretaker', 'Caretaker Phone'];
 
 /** Any other column in the Animals sheet, in Sheet order. Lets the group add e.g. "Weight (kg)" with no code change. */
 export function extraAnimalFields(db: DB): string[] {
@@ -262,7 +261,7 @@ export function matchesFilters(db: DB, a: Animal, f: Filters): boolean {
   if (f.need === 'unster' && !(onCampus && a.Sterilised === 'No')) return false;
   if (f.q) {
     const q = f.q.toLowerCase();
-    const hay = [a.Name, a['Animal ID'], a['Colour / Markings'], a.Caretaker];
+    const hay = [a.Name, a['Animal ID'], a['Colour / Markings']];
     if (!hay.some(x => String(x ?? '').toLowerCase().includes(q))) return false;
   }
   return true;

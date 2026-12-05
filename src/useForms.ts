@@ -48,10 +48,8 @@ export function useForms() {
       { k: 'Status', type: 'select', options: L('Animal Status'), req: true },
       { k: 'Colour / Markings', full: true, hint: 'Helps others recognise the animal' },
       { k: 'Temperament', type: 'select', options: L('Temperament') },
-      { k: 'Sterilised', type: 'select', options: L('Yes No') }, { k: 'Sterilisation Date', type: 'date' },
-      { k: 'Ear Notch', type: 'select', options: L('Yes No') }, { k: 'Rabies Vaccine Date', type: 'date' },
-      { k: 'Deworming Date', type: 'date' }, { k: 'Caretaker', label: 'Main feeder / caretaker' },
-      { k: 'Caretaker Phone', type: 'tel' }, { k: 'Notes', type: 'textarea', full: true }
+      { k: 'Sterilised', type: 'select', options: L('Yes No') }, { k: 'Rabies Vaccine Date', type: 'date' },
+      { k: 'Notes', type: 'textarea', full: true }
     ];
     const extras = extraAnimalFields(db);
     extras.forEach(k => fields.push({ k, type: inputTypeFor(k), hint: 'Extra column from the Animals sheet' }));
@@ -64,7 +62,7 @@ export function useForms() {
       submitLabel: a ? 'Save changes' : 'Add animal',
       async onSave(v) {
         const rec = pick(v, ['Name', 'Species', 'Sex', 'Area ID', 'Status', 'Colour / Markings', 'Temperament', 'Sterilised',
-          'Sterilisation Date', 'Ear Notch', 'Rabies Vaccine Date', 'Deworming Date', 'Caretaker', 'Caretaker Phone', 'Notes',
+          'Rabies Vaccine Date', 'Notes',
           ...extras.filter(k => inputTypeFor(k) !== 'number')],
           [...(birthOn ? [] : ['Approx Age (yrs)']), ...extras.filter(k => inputTypeFor(k) === 'number')]);
         if (birthOn) {

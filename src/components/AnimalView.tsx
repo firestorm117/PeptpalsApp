@@ -5,7 +5,7 @@ import { useApp } from '../store';
 import { useForms } from '../useForms';
 import type { Animal, Case } from '../types';
 import {
-  addDays, ageText, areaName, atVet, caseDay, cellOf, dayNum, extraAnimalFields, findAnimal, hasVetTracking, inputTypeFor, fmtDate, medInfo, medsOf, nameOf, OPEN_STATUSES, openCases,
+  ageText, areaName, atVet, caseDay, cellOf, extraAnimalFields, findAnimal, hasVetTracking, inputTypeFor, fmtDate, medInfo, medsOf, nameOf, OPEN_STATUSES, openCases,
   parts, photosOf, problemOf, sevClass, sevLabel, updatesOf, vaccine, vetLine
 } from '../utils';
 import { Gallery } from './Gallery';
@@ -55,12 +55,7 @@ function AnimalPage({ a }: { a: Animal }) {
   const ageStr = ageText(a);
   const age = ageStr ? `about ${ageStr}` : '';
   const facts = parts(a.Species, a.Sex, age, areaName(db, a['Area ID']));
-  const sterilised = a.Sterilised
-    ? parts(a.Sterilised, a['Sterilisation Date'] && fmtDate(a['Sterilisation Date']), a['Ear Notch'] === 'Yes' && 'ear notched')
-    : '';
-  const deworm = a['Deworming Date'];
-  const caretaker = parts(a.Caretaker, a['Caretaker Phone']);
-  const missingCount = [a.Species, a.Sex, ageStr, a['Colour / Markings'], a.Sterilised, a['Rabies Vaccine Date'], a['Deworming Date'], a.Temperament]
+  const missingCount = [a.Species, a.Sex, ageStr, a['Colour / Markings'], a.Sterilised, a['Rabies Vaccine Date'], a.Temperament]
     .filter(v => !v).length;
 
   return (
@@ -96,20 +91,18 @@ function AnimalPage({ a }: { a: Animal }) {
               <h2>Health and care</h2>
               <dl className="kv">
                 <Info label="Status">{st}</Info>
-                <Info label="Sterilised">{sterilised}</Info>
+                <Info label="Sterilised">{a.Sterilised}</Info>
                 <Info label="Rabies vaccine">
                   {a['Rabies Vaccine Date'] ? <>
                     {parts(fmtDate(a['Rabies Vaccine Date']), vac.next && `next ${fmtDate(vac.next)}`)}{' '}
                     <span className={'st' + (vac.status === 'OK' ? '' : ' miss')}>{vac.status}</span>
                   </> : ''}
                 </Info>
-                <Info label="Deworming">{deworm && parts(fmtDate(deworm), dayNum(deworm) != null && `next ${fmtDate(addDays(deworm, 90))}`)}</Info>
                 <Info label="Colour / markings">{a['Colour / Markings']}</Info>
                 <Info label="Temperament">{a.Temperament}</Info>
                 {extraAnimalFields(db).map(k => (
                   <Info key={k} label={k}>{inputTypeFor(k) === 'date' ? fmtDate(cellOf(a, k)) : cellOf(a, k)}</Info>
                 ))}
-                {canEdit && <Info label="Caretaker">{caretaker}</Info>}
                 {a.Notes && <Info label="Notes">{a.Notes}</Info>}
               </dl>
               {canEdit && missingCount >= 3 && (
