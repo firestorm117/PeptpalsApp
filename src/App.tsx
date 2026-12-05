@@ -37,7 +37,15 @@ export default function App() {
               </>
             )}
             {failure && <div className="fail" role="alert"><span><b>Failed.</b> {failure}</span><button type="button" onClick={dismissFailure}>Dismiss</button></div>}
-            {pending > 0 && <div className="pend" role="status"><i className="spin" />Saving{pending > 1 ? ` ${pending} changes` : ''}…</div>}
+            {pending > 0 && (
+              <div className="pend" role="status" aria-live="polite">
+                <div className="pendcard">
+                  <i className="spin big" />
+                  <b>Saving{pending > 1 ? ` ${pending} changes` : ''}…</b>
+                  <span>This can take a few seconds</span>
+                </div>
+              </div>
+            )}
             {toast && <div className="toast" role="status">{toast}</div>}
           </>
         )}

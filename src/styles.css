@@ -197,8 +197,13 @@ details.hist summary { cursor: pointer; font-weight: 600; min-height: 32px; }
 @media (min-width: 700px) { .savebar { position: sticky; bottom: -20px; z-index: 2; background: #fff; padding: 12px 0 0; border-top: 1px solid #e6e8f0; } }
 @media (prefers-reduced-motion: reduce) { .spin { animation-duration: 2s !important; } }
 
-/* Shown while changes are being saved in the background. */
-.pend { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 70; display: flex; align-items: center; gap: 8px; background: #24305e; color: #fff; padding: 10px 16px; border-radius: 999px; font-size: 14px; font-weight: 600; box-shadow: 0 4px 16px rgba(14,18,40,.25); }
+/* Shown while a change is being saved: a centred card over a blurred page. It fades in after a moment so quick saves do not flash. */
+.pend { position: fixed; inset: 0; z-index: 70; display: flex; align-items: center; justify-content: center; background: rgba(14,18,40,.3); backdrop-filter: blur(6px); animation: pendin .2s ease .25s both; }
+.pendcard { display: grid; justify-items: center; gap: 10px; background: #fff; color: #1d1f2b; padding: 32px 44px; border-radius: 20px; box-shadow: 0 12px 40px rgba(14,18,40,.3); text-align: center; min-width: 240px; }
+.pendcard b { font-size: 20px; font-family: Sora, Inter, sans-serif; font-weight: 600; }
+.pendcard span { font-size: 14px; color: #5d6178; }
+.spin.big { width: 44px; height: 44px; border-width: 4px; border-color: #e3e6f0; border-top-color: #24305e; }
+@keyframes pendin { from { opacity: 0; } to { opacity: 1; } }
 
 /* A save that did not go through stays on screen, with the reason, until dismissed. */
 .fail { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 80; width: min(92vw, 520px); display: flex; align-items: flex-start; gap: 12px; background: #b3261e; color: #fff; padding: 12px 16px; border-radius: 16px; font-size: 14px; line-height: 1.4; box-shadow: 0 4px 16px rgba(14,18,40,.3); }
