@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { isAuthError } from '../api';
+import { isAuthError, reasonOf } from '../api';
 import { useApp } from '../store';
 
 export type FieldType = 'text' | 'number' | 'date' | 'select' | 'textarea' | 'file' | 'password' | 'tel';
@@ -107,10 +107,10 @@ export function FormModal({ cfg, onClose }: { cfg: FormConfig; onClose(): void }
     } catch (ex) {
       if (!detached) {
         setBusy(false);
-        setErr(ex instanceof UserError ? ex.message : 'Not saved. Check your connection and try again.');
+        setErr(ex instanceof UserError ? ex.message : 'Not saved: ' + reasonOf(ex));
       } else if (!(ex instanceof UserError) && !isAuthError(ex)) {
         // The background save failed (no signal, say). Bring the form back with everything typed so nothing is lost.
-        reopenForm({ ...cfg, initial: { ...(cfg.initial ?? {}), ...trimmed }, initialFiles: files, initialError: 'Not saved, nothing was lost. Check your connection and press save again.' });
+        reopenForm({ ...cfg, initial: { ...(cfg.initial ?? {}), ...trimmed }, initialFiles: files, initialError: 'Not saved: ' + reasonOf(ex) + ' Nothing you typed was lost. Fix it or try again.' });
       }
     } finally {
       if (detachHook === hook) detachHook = null;

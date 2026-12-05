@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { api, isAuthError, isDemo, isGoneError } from './api';
+import { api, isAuthError, isDemo, isGoneError, reasonOf } from './api';
 import type { DB, SaveResult } from './types';
 import { load, normalize, publicCopy, store } from './utils';
 import { networkStarted, UserError, type FormConfig } from './components/Form';
@@ -29,7 +29,7 @@ export function useApp(): AppState {
 }
 
 interface ProviderProps {
-  children: (state: { status: 'loading' | 'error' | 'ready'; error: string; toast: string; pending: number; form: FormConfig | null; closeForm(): void }) => ReactNode;
+  children: (state: { status: 'loading' | 'error' | 'ready'; error: string; toast: string; pending: number; failure: string; dismissFailure(): void; form: FormConfig | null; closeForm(): void }) => ReactNode;
 }
 
 /**
@@ -56,6 +56,7 @@ export function AppProvider({ children }: ProviderProps) {
   const [toastMsg, setToastMsg] = useState('');
   const [form, setForm] = useState<FormConfig | null>(null);
   const [pending, setPending] = useState(0);
+  const [failure, setFailure] = useState('');
   const started = useRef(0);
   const applied = useRef(0);
 
@@ -101,6 +102,7 @@ export function AppProvider({ children }: ProviderProps) {
       openForm: setForm,
       reopenForm: cfg => setForm(cur => cur ?? cfg),
       async save(p) {
+        setFailure('');
         networkStarted();
         const seq = (started.current += 1);
         setPending(n => n + 1);
@@ -113,15 +115,15 @@ export function AppProvider({ children }: ProviderProps) {
           if (isAuthError(e)) {
             setToken('');
             setDb({ ...db, canEdit: false });
-            setToastMsg('Your login expired. Please log in again.');
+            setFailure('Not saved: your login expired. Log in again, then redo the change.');
           } else if (isGoneError(e)) {
             // Someone deleted the animal or case in the Sheet. Show the real data again and say so.
             const msg = (e as Error).message.replace(/^GONE:\s*/, '');
             api.getAll(token).then(setDb).catch(() => undefined);
-            setToastMsg(msg);
+            setFailure('Not saved: ' + msg);
             throw new UserError(msg);
           } else {
-            setToastMsg('Could not save: ' + (e instanceof Error ? e.message : String(e)));
+            setFailure('Not saved: ' + reasonOf(e));
           }
           throw e;
         } finally {
@@ -142,6 +144,6 @@ export function AppProvider({ children }: ProviderProps) {
   }, [db, token, syncing, setToken, setDb]);
 
   const status = error ? 'error' : value ? 'ready' : 'loading';
-  const ui = children({ status, error, toast: toastMsg, pending, form, closeForm: () => setForm(null) });
+  const ui = children({ status, error, toast: toastMsg, pending, failure, dismissFailure: () => setFailure(''), form, closeForm: () => setForm(null) });
   return value ? <Ctx.Provider value={value}>{ui}</Ctx.Provider> : <>{ui}</>;
 }

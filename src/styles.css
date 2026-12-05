@@ -199,3 +199,9 @@ details.hist summary { cursor: pointer; font-weight: 600; min-height: 32px; }
 
 /* Shown while changes are being saved in the background. */
 .pend { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 70; display: flex; align-items: center; gap: 8px; background: #24305e; color: #fff; padding: 10px 16px; border-radius: 999px; font-size: 14px; font-weight: 600; box-shadow: 0 4px 16px rgba(14,18,40,.25); }
+
+/* A save that did not go through stays on screen, with the reason, until dismissed. */
+.fail { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 80; width: min(92vw, 520px); display: flex; align-items: flex-start; gap: 12px; background: #b3261e; color: #fff; padding: 12px 16px; border-radius: 16px; font-size: 14px; line-height: 1.4; box-shadow: 0 4px 16px rgba(14,18,40,.3); }
+.fail span { flex: 1; }
+.fail button { flex: none; border: 1px solid rgba(255,255,255,.6); background: transparent; color: #fff; border-radius: 999px; padding: 6px 12px; font-weight: 600; min-height: 36px; }
+.fail button:hover { background: rgba(255,255,255,.15); }
