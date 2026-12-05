@@ -279,3 +279,13 @@ How the heading decides the input box:
 Rules: do not rename or remove existing headings, and do not put the new column between existing ones. Extra columns are visible to the public; ask for a change in `PUBLIC_HIDE` (Code.gs) if one should be private.
 
 Tip for weight: an animal's weight changes over time. Two columns, `Weight (kg)` and `Weight Date`, show the latest reading. For a full history, write each weighing as a case update instead.
+
+## Removing columns the site no longer uses (one time)
+
+The site no longer shows Sterilisation Date, Ear Notch, Deworming Date, Next Deworming Due, Caretaker and Caretaker Phone. They are harmless in the Sheet, but you can remove them:
+
+1. In Apps Script, choose `removeOldColumns` in the function list and click Run.
+2. It saves a backup copy of the Sheet first, then deletes those columns from the Animals tab.
+3. If another formula (for example on the Summary tab) still points at one of them, that column is kept and named in the log (View, Logs). Fix the formula, then run it again.
+
+It is safe to run twice. To keep one of the columns, remove its name from `OLD_ANIMAL_COLUMNS` at the top of the function before running.

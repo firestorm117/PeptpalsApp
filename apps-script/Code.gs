@@ -613,6 +613,54 @@ function colLetter_(n) {
 
 /* ===== one time: repair dates written before the Sheet time zone was set to India ===== */
 
+/* ===== one time: remove Animals columns the site no longer uses (run from the editor) ===== */
+
+/** Columns the site stopped using. Edit this list if you want to keep one. */
+const OLD_ANIMAL_COLUMNS = ['Sterilisation Date', 'Ear Notch', 'Deworming Date', 'Next Deworming Due', 'Caretaker', 'Caretaker Phone'];
+
+/**
+ * Deletes the old columns from the Animals sheet. It saves a backup copy first. A column is left alone
+ * (and named in the log) when another formula still points at it, because deleting it would break that formula.
+ * Safe to run twice: columns that are already gone are skipped.
+ */
+function removeOldColumns() {
+  const sh = sheet_('animals');
+  const width = sh.getLastColumn();
+  const head = sh.getRange(1, 1, 1, width).getValues()[0].map(h => String(h).trim());
+  const targets = [];
+  head.forEach((h, i) => { if (OLD_ANIMAL_COLUMNS.indexOf(h) >= 0) targets.push({ name: h, col: i + 1 }); });
+  if (!targets.length) { Logger.log('Nothing to remove: the old columns are already gone.'); return; }
+
+  // Every formula that could point at a target column: those on Animals, and any elsewhere that mention Animals.
+  const targetCols = targets.map(t => t.col);
+  const refs = [];
+  SpreadsheetApp.getActive().getSheets().forEach(s => {
+    const isAnimals = s.getSheetId() === sh.getSheetId();
+    const rows = s.getLastRow();
+    const cols = s.getLastColumn();
+    if (!rows || !cols) return;
+    const forms = s.getRange(1, 1, rows, cols).getFormulas();
+    forms.forEach((row, r) => row.forEach((f, c) => {
+      if (!f || (isAnimals && targetCols.indexOf(c + 1) >= 0)) return;
+      if (!isAnimals && f.indexOf('Animals') < 0) return;
+      refs.push(f);
+    }));
+  });
+  const used = t => {
+    const L = colLetter_(t.col);
+    const re = new RegExp('(^|[^A-Za-z0-9_])\\$?' + L + '\\$?[0-9]*(:\\$?' + L + '\\$?[0-9]*)?(?![A-Za-z0-9_(])');
+    return refs.some(f => re.test(f.replace(/"[^"]*"/g, '')));
+  };
+  const keep = targets.filter(used);
+  const drop = targets.filter(t => keep.indexOf(t) < 0);
+  if (!drop.length) { Logger.log('Nothing removed. Still used by a formula: ' + keep.map(t => t.name).join(', ')); return; }
+
+  backupNow();
+  drop.sort((a, b) => b.col - a.col).forEach(t => sh.deleteColumn(t.col));
+  clearCache();
+  Logger.log('Removed: ' + drop.map(t => t.name).join(', ') + (keep.length ? ' | Kept, a formula uses them: ' + keep.map(t => t.name).join(', ') : ''));
+}
+
 /**
  * Before the Sheet's own time zone matched the script's (Asia/Kolkata), dates saved by the website
  * were stored as 18:30 on the day before. They displayed one day early in the Sheet. Changing the
