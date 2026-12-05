@@ -20,13 +20,8 @@ export interface Animal {
   'Area ID': string;
   Status: string;
   Sterilised?: string;
-  'Sterilisation Date'?: string;
-  'Ear Notch'?: string;
   'Rabies Vaccine Date'?: string;
-  'Deworming Date'?: string;
   Temperament?: string;
-  Caretaker?: string;
-  'Caretaker Phone'?: Cell;
   Notes?: string;
   'Added On'?: string;
 }

@@ -1,8 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { api, isAuthError, isDemo, isGoneError, reasonOf } from './api';
+import { api, isAuthError, isDemo, isGoneError, reasonOf, UserError } from './api';
 import type { DB, SaveResult } from './types';
 import { load, normalize, publicCopy, store } from './utils';
-import { networkStarted, UserError, type FormConfig } from './components/Form';
+import { networkStarted, type FormConfig } from './components/Form';
 
 interface AppState {
   db: DB;
@@ -16,6 +16,8 @@ interface AppState {
   logout(): Promise<void>;
   toast(msg: string): void;
   openForm(cfg: FormConfig): void;
+  /** Shows the red Failed banner with a message. */
+  fail(msg: string): void;
   /** Brings a form back after a failed background save, unless another form is already open. */
   reopenForm(cfg: FormConfig): void;
 }
@@ -57,6 +59,8 @@ export function AppProvider({ children }: ProviderProps) {
   const [form, setForm] = useState<FormConfig | null>(null);
   const [pending, setPending] = useState(0);
   const [failure, setFailure] = useState('');
+  const dismissFailure = useCallback(() => setFailure(''), []);
+  const closeForm = useCallback(() => setForm(null), []);
   const started = useRef(0);
   const applied = useRef(0);
 
@@ -100,6 +104,7 @@ export function AppProvider({ children }: ProviderProps) {
       syncing,
       toast: setToastMsg,
       openForm: setForm,
+      fail: setFailure,
       reopenForm: cfg => setForm(cur => cur ?? cfg),
       async save(p) {
         setFailure('');
@@ -118,7 +123,7 @@ export function AppProvider({ children }: ProviderProps) {
             setFailure('Not saved: your login expired. Log in again, then redo the change.');
           } else if (isGoneError(e)) {
             // Someone deleted the animal or case in the Sheet. Show the real data again and say so.
-            const msg = (e as Error).message.replace(/^GONE:\s*/, '');
+            const msg = reasonOf(e);
             api.getAll(token).then(setDb).catch(() => undefined);
             setFailure('Not saved: ' + msg);
             throw new UserError(msg);
@@ -144,6 +149,6 @@ export function AppProvider({ children }: ProviderProps) {
   }, [db, token, syncing, setToken, setDb]);
 
   const status = error ? 'error' : value ? 'ready' : 'loading';
-  const ui = children({ status, error, toast: toastMsg, pending, failure, dismissFailure: () => setFailure(''), form, closeForm: () => setForm(null) });
+  const ui = children({ status, error, toast: toastMsg, pending, failure, dismissFailure, form, closeForm });
   return value ? <Ctx.Provider value={value}>{ui}</Ctx.Provider> : <>{ui}</>;
 }

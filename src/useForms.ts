@@ -1,8 +1,8 @@
 import { useNavigate } from 'react-router';
-import { api } from './api';
+import { api, reasonOf, UserError } from './api';
 import { useApp } from './store';
 import type { Animal, Draft, SaveItem } from './types';
-import { UserError, type Field, type Values } from './components/Form';
+import { type Field, type Values } from './components/Form';
 import { ageYears, areaName, atVet, BIRTH, CARE_ON_CAMPUS, CARE_WITH_VET, dobFromAge, extraAnimalFields, fmtDate, hasBirthDates, hasVetTracking, inputTypeFor, nameOf, OPEN_STATUSES, openCases, problemOf, shrinkImage, sortByName, today, load, store } from './utils';
 
 const myName = () => load('pp_name', '');
@@ -39,7 +39,8 @@ export function useForms() {
       } catch (e) {
         // Photos already sent must not be sent again when the form reopens, so report the partial result instead.
         if (i === 0) throw e;
-        throw new UserError(`${i} of ${files.length} photos were added. Add the rest again.`);
+        app.fail(`${i} of ${files.length} photos were added, the rest failed: ${reasonOf(e)} Add the rest again.`);
+        throw new UserError('Some photos were not added.');
       }
     }
   }

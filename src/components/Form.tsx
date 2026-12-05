@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { isAuthError, reasonOf } from '../api';
+import { isAuthError, reasonOf, UserError } from '../api';
 import { useApp } from '../store';
 
 export type FieldType = 'text' | 'number' | 'date' | 'select' | 'textarea' | 'file' | 'password' | 'tel';
@@ -34,8 +34,6 @@ export interface FormConfig {
   onSave(v: Values): Promise<void>;
 }
 
-/** Throw this from onSave to show its message in the form instead of the generic one. */
-export class UserError extends Error {}
 
 /**
  * A form closes as soon as its save reaches the network, and the save finishes in the background.
@@ -75,13 +73,11 @@ export function FormModal({ cfg, onClose }: { cfg: FormConfig; onClose(): void }
   }, []);
 
   // Escape closes the form unless a save is running. Kept apart from the focus effect so a save never moves focus.
-  const live = useRef({ busy, onClose });
-  live.current = { busy, onClose };
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !live.current.busy) live.current.onClose(); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !busy) onClose(); };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, []);
+  }, [onClose, busy]);
 
   async function submit(e: FormEvent) {
     e.preventDefault();

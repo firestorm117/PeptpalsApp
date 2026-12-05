@@ -47,6 +47,9 @@ export const api: Api = isDemo ? demoApi : liveApi;
 /** The reason a save failed, in words a volunteer can act on. */
 export const reasonOf = (e: unknown) => (e instanceof Error && e.message ? e.message.replace(/^(AUTH|GONE):\s*/, '') : 'Something unexpected went wrong.');
 
+/** Throw this to show its message to the volunteer instead of a generic one. */
+export class UserError extends Error {}
+
 export const isAuthError = (e: unknown) => e instanceof Error && e.message.startsWith('AUTH');
 
 /** The record was deleted in the Sheet after the page loaded. */
