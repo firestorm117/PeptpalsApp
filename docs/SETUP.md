@@ -176,23 +176,16 @@ GitHub, **Actions**, **Deploy Apps Script backend**, **Run workflow**. A green t
 * The login file lets GitHub manage Apps Script projects of the PetPals account. To cut it off at any time: https://myaccount.google.com/permissions, remove "clasp", then delete the `CLASPRC_JSON` secret.
 * If the action fails with "User has not enabled the Apps Script API", repeat 5.1.
 
-## Animals that are with the vet (one time, 2 minutes)
+## Animals that are with the vet
 
-The website can show two lists on the home page: animals injured **on campus** and animals **with the vet**. It needs three new columns in the Cases sheet. Until you do this step the site looks exactly as before and shows no vet buttons.
+The home page shows two lists: animals injured **on campus** and animals **with the vet**. This needs three columns on the Cases sheet (`Care Location`, `Vet Admitted Date`, `Expected Back Date`) and a `Care Location` list on the Lists sheet. They are already in the PetPals Sheet. If you ever start a fresh Sheet, add them by hand with exactly those headings, and add `On campus` and `With vet` under `Care Location` on the Lists sheet. Until the list exists the site hides all vet controls.
 
-1. In the Sheet: **Extensions, Apps Script**. Reload the tab if it was already open.
-2. In the function dropdown at the top, choose **`addVetColumns`**, then click **Run**. If Google asks for permission, allow it.
-3. The log at the bottom lists what it added. It adds:
-   * **Cases sheet:** `Care Location` (dropdown: On campus, With vet), `Vet Admitted Date` and `Expected Back Date`, at the right end.
-   * **Lists sheet:** a `Care Location` list.
-   * **Summary sheet:** two rows at the bottom counting dogs and cats with the vet.
-4. Reload the website. Now:
-   * the home page has **Injured on campus** and **With the vet**
-   * each open case has **Send to vet** / **Back from vet** buttons
-   * Report injury asks **Where is the animal now?**
-   * the Directory has a **With the vet** filter
+On the site:
+* each open case has **Send to vet** / **Back from vet** buttons
+* Report injury asks **Where is the animal now?**
+* the Directory has a **With the vet** filter
 
-It only adds, never changes anything that is already there, and is safe to run twice. A blank Care Location means On campus, so existing cases need no changes.
+A blank Care Location means On campus, so older cases need no changes.
 
 Good to know:
 * **Doses due today** counts only animals on campus, because the vet gives the medicines at the clinic.
@@ -201,6 +194,38 @@ Good to know:
 * Do not rename the three headings.
 
 **About "Last Seen Date" and "Days Since Seen":** the website no longer uses these. Leaving them does no harm. If you delete them, glance at the Summary sheet afterwards in case a count there used them. The website itself is not affected either way.
+
+## Backups (weekly copy of the Sheet)
+
+The Sheet is the only copy of your records, so keep dated copies of it.
+
+**Try it once:** in the Sheet, **Extensions, Apps Script**, reload the tab, choose **`backupNow`** in the function dropdown, click **Run**, and allow the permission if asked. A folder called **PetPals backups** appears in your Drive with a file named `PetPals backup <date and time>`.
+
+**Make it weekly:** in Apps Script click the clock icon (**Triggers**), **Add Trigger**, then set:
+* function: `backupNow`
+* event source: **Time-driven**
+* type: **Week timer**, pick a day and a time, then **Save**
+
+It keeps the newest 8 copies. Older ones go to the Drive bin (restorable for 30 days). It only ever removes files inside the PetPals backups folder whose name starts with `PetPals backup `.
+
+**To restore:** open the backup copy in Drive and copy the rows you need back into the live Sheet. Do not replace the live Sheet itself, because the website and its script are tied to it.
+
+Photos are not copied, because they already live in Drive and the Sheet only stores their links.
+
+## Age is kept as a birth date (one time, 2 minutes)
+
+A typed age goes out of date every year. The site can instead keep an **Approx Birth Date** and work the age out itself, so it is always current ("5 months", "1 yr 3 mo", "4 yrs"). For strays the date is an estimate, which is fine.
+
+1. In the Sheet: **Extensions, Apps Script**. Reload the tab if it was already open.
+2. Choose **`addBirthDateColumn`** in the function dropdown and click **Run**. Allow the permission if asked.
+3. What it does, once:
+   * adds an **Approx Birth Date** column at the right end of the Animals sheet
+   * for every animal that has a typed age, fills in a birth date that many years ago (nothing is lost)
+   * turns **Approx Age (yrs)** into a calculated (blue) column, so do not type in it any more
+
+Safe to run twice. Until you run it, the site keeps working with the typed age exactly as before.
+
+On the site, the animal form then has **Approx age** and **Birth date (if known)**. Typing a new age saves it as a birth date that many years back. Typing a birth date uses that exactly. In the Sheet, type dates into **Approx Birth Date** only.
 
 ## Editing or deleting in the Sheet by hand
 

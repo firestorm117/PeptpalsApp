@@ -43,7 +43,7 @@ Change the `PUBLIC_HIDE` list at the top of `Code.gs` to show or hide more.
 Blue columns are formulas. The website writes only to the yellow columns.
 
 **Animals** (one row per animal)
-Animal ID (D001 for dogs, C001 for cats), Name, Species, Sex, Approx Age, Colour / Markings, Area ID, *Area Name*, Status (Active on campus, Missing, Adopted, Relocated, Deceased), Sterilised, Sterilisation Date, Ear Notch, Rabies Vaccine Date, *Next Vaccine Due*, *Vaccine Status*, Deworming Date, *Next Deworming Due*, *Currently Injured*, *Photo Count*, Temperament, Caretaker, Caretaker Phone, Notes, Added On
+Animal ID (D001 for dogs, C001 for cats), Name, Species, Sex, Approx Age (calculated from Approx Birth Date once the one-time `addBirthDateColumn` has run), Approx Birth Date, Colour / Markings, Area ID, *Area Name*, Status (Active on campus, Missing, Adopted, Relocated, Deceased), Sterilised, Sterilisation Date, Ear Notch, Rabies Vaccine Date, *Next Vaccine Due*, *Vaccine Status*, Deworming Date, *Next Deworming Due*, *Currently Injured*, *Photo Count*, Temperament, Caretaker, Caretaker Phone, Notes, Added On
 
 **Areas** (locations, kept separate so the location schema can change later)
 Area ID, Area Name, Zone, Description, *Dogs on Campus*, *Cats on Campus*, *Injured Now*
@@ -72,7 +72,7 @@ Areas 1 ── many Animals 1 ── many Cases 1 ── many Medications
 ```
 "Injured now" means the animal has at least one case that is Active or Recovering.
 
-**Where the animal is** is a separate question from how far along the case is, so it has its own column: **Care Location** on the Cases sheet. A blank counts as On campus. A case that is With vet shows in its own list on the home page and is left out of the team's "doses due today" count, because the vet gives those medicines. Closing a case (Recovered or Died) resets it to On campus; the admitted date stays as history. The vet controls on the website stay hidden until the one-time `addVetColumns` function has been run (see docs/SETUP.md).
+**Where the animal is** is a separate question from how far along the case is, so it has its own column: **Care Location** on the Cases sheet. A blank counts as On campus. A case that is With vet shows in its own list on the home page and is left out of the team's "doses due today" count, because the vet gives those medicines. Closing a case (Recovered or Died) resets it to On campus; the admitted date stays as history. The vet controls on the website stay hidden until the `Care Location` list exists on the Lists sheet (see docs/SETUP.md).
 
 The old **Last Seen Date** and **Days Since Seen** columns are no longer used by the website. They can stay in the Sheet; the site ignores them. If you delete them, check the Summary sheet afterwards.
 

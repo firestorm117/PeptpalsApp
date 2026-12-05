@@ -3,7 +3,7 @@ import { api } from './api';
 import { useApp } from './store';
 import type { Animal, Draft, SaveItem } from './types';
 import { UserError, type Field, type Values } from './components/Form';
-import { areaName, atVet, CARE_ON_CAMPUS, CARE_WITH_VET, extraAnimalFields, fmtDate, hasVetTracking, inputTypeFor, nameOf, OPEN_STATUSES, openCases, problemOf, shrinkImage, sortByName, today, load, store } from './utils';
+import { ageYears, areaName, atVet, BIRTH, CARE_ON_CAMPUS, CARE_WITH_VET, dobFromAge, extraAnimalFields, fmtDate, hasBirthDates, hasVetTracking, inputTypeFor, nameOf, OPEN_STATUSES, openCases, problemOf, shrinkImage, sortByName, today, load, store } from './utils';
 
 const myName = () => load('pp_name', '');
 const rememberName = (n: string) => { if (n) store('pp_name', n); };
@@ -39,9 +39,11 @@ export function useForms() {
   }
 
   function animalForm(a?: Animal) {
+    const birthOn = hasBirthDates(db);
     const fields: Field[] = [
       { k: 'Name', req: true }, { k: 'Species', type: 'select', options: L('Species'), req: true },
-      { k: 'Sex', type: 'select', options: L('Sex') }, { k: 'Approx Age (yrs)', type: 'number' },
+      { k: 'Sex', type: 'select', options: L('Sex') }, { k: 'Approx Age (yrs)', type: 'number', hint: birthOn ? 'Saved as a birth date, so the age keeps itself up to date.' : undefined },
+      ...(birthOn ? [{ k: BIRTH, label: 'Birth date (if known)', type: 'date' } as Field] : []),
       { k: 'Area ID', label: 'Area', type: 'select', options: areaOptions(), req: true },
       { k: 'Status', type: 'select', options: L('Animal Status'), req: true },
       { k: 'Colour / Markings', full: true, hint: 'Helps others recognise the animal' },
@@ -58,13 +60,27 @@ export function useForms() {
       title: a ? `Edit ${nameOf(a)}` : 'Add an animal',
       intro: a ? undefined : 'An ID like D013 or C009 is given automatically.',
       fields,
-      initial: a ?? { Status: 'Active on campus' },
+      initial: a ? (birthOn ? { ...a, 'Approx Age (yrs)': ageYears(a) ?? '' } : a) : { Status: 'Active on campus' },
       submitLabel: a ? 'Save changes' : 'Add animal',
       async onSave(v) {
         const rec = pick(v, ['Name', 'Species', 'Sex', 'Area ID', 'Status', 'Colour / Markings', 'Temperament', 'Sterilised',
           'Sterilisation Date', 'Ear Notch', 'Rabies Vaccine Date', 'Deworming Date', 'Caretaker', 'Caretaker Phone', 'Notes',
           ...extras.filter(k => inputTypeFor(k) !== 'number')],
-          ['Approx Age (yrs)', ...extras.filter(k => inputTypeFor(k) === 'number')]);
+          [...(birthOn ? [] : ['Approx Age (yrs)']), ...extras.filter(k => inputTypeFor(k) === 'number')]);
+        if (birthOn) {
+          // The age is kept as a birth date. A typed birth date wins; otherwise a changed age becomes one.
+          const dobIn = String(v.text[BIRTH] ?? '');
+          const rawAge = v.num('Approx Age (yrs)');
+          const ageIn = rawAge === '' ? null : rawAge;
+          const oldDob = String(a?.[BIRTH] ?? '');
+          const oldAge = a ? ageYears(a) : null;
+          if (dobIn && dobIn > today()) throw new UserError('The birth date cannot be in the future.');
+          if (ageIn != null && (ageIn < 0 || ageIn > 30)) throw new UserError('Age should be between 0 and 30 years.');
+          if (dobIn && dobIn !== oldDob) rec[BIRTH] = dobIn;
+          else if (ageIn != null && ageIn !== oldAge) rec[BIRTH] = dobFromAge(ageIn);
+          else if (!dobIn && ageIn == null) rec[BIRTH] = '';
+          else rec[BIRTH] = oldDob;
+        }
         if (a) {
           rec['Animal ID'] = a['Animal ID'];
           if (rec.Species !== a.Species) { rec.Species = a.Species; toast(`Species stays ${a.Species}: the ID is already given.`); }
