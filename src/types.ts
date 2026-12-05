@@ -18,7 +18,6 @@ export interface Animal {
   'Colour / Markings'?: string;
   'Area ID': string;
   Status: string;
-  'Last Seen Date'?: string;
   Sterilised?: string;
   'Sterilisation Date'?: string;
   'Ear Notch'?: string;
@@ -40,6 +39,10 @@ export interface Case {
   Severity: string;
   'Case Status': string;
   'Vet / Clinic'?: string;
+  /** On campus or With vet. Blank means on campus. Needs the Care Location column in the Cases sheet. */
+  'Care Location'?: string;
+  'Vet Admitted Date'?: string;
+  'Expected Back Date'?: string;
   'Reported By'?: string;
   'Date Closed'?: string;
   'Other Cost (INR)'?: Cell;

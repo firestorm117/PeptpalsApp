@@ -5,8 +5,8 @@ import { useApp } from '../store';
 import { useForms } from '../useForms';
 import type { Animal, Case } from '../types';
 import {
-  addDays, ago, areaName, caseDay, cellOf, dayNum, extraAnimalFields, findAnimal, inputTypeFor, fmtDate, medInfo, medsOf, nameOf, OPEN_STATUSES, openCases,
-  parts, photosOf, problemOf, sevClass, sevLabel, today, updatesOf, vaccine
+  addDays, areaName, atVet, caseDay, cellOf, dayNum, extraAnimalFields, findAnimal, hasVetTracking, inputTypeFor, fmtDate, medInfo, medsOf, nameOf, OPEN_STATUSES, openCases,
+  parts, photosOf, problemOf, sevClass, sevLabel, updatesOf, vaccine, vetLine
 } from '../utils';
 import { Gallery } from './Gallery';
 
@@ -52,13 +52,8 @@ function AnimalPage({ a }: { a: Animal }) {
     const p = photos[photoIndex];
     if (p) save(api.setPrimaryPhoto(token, p['Photo ID'])).then(() => toast('Cover photo changed')).catch(() => undefined);
   };
-  const seenToday = () =>
-    save(api.saveMany(token, [['animals', { 'Animal ID': id, 'Last Seen Date': today(), Status: 'Active on campus' }]]))
-      .then(() => toast('Marked as seen today')).catch(() => undefined);
-
   const age = a['Approx Age (yrs)'] ? `about ${a['Approx Age (yrs)']} yrs` : '';
   const facts = parts(a.Species, a.Sex, age, areaName(db, a['Area ID']));
-  const lastSeen = a['Last Seen Date'];
   const sterilised = a.Sterilised
     ? parts(a.Sterilised, a['Sterilisation Date'] && fmtDate(a['Sterilisation Date']), a['Ear Notch'] === 'Yes' && 'ear notched')
     : '';
@@ -79,7 +74,7 @@ function AnimalPage({ a }: { a: Animal }) {
               {facts && <p className="sub">{facts}</p>}
             </div>
             <div className="row">
-              <span className="chip">{oc.length ? <><i className={`dot d-${sevClass(oc[0].Severity)}`} />Injured</> : st || 'Status not recorded'}</span>
+              <span className="chip">{oc.length ? oc.some(atVet) ? <><i className="dot d-vet" />With the vet</> : <><i className={`dot d-${sevClass(oc[0].Severity)}`} />Injured</> : st || 'Status not recorded'}</span>
               {canEdit && <button className="cta" onClick={() => forms.animalForm(a)}>Edit details</button>}
             </div>
           </div>
@@ -100,7 +95,6 @@ function AnimalPage({ a }: { a: Animal }) {
               <h2>Health and care</h2>
               <dl className="kv">
                 <Info label="Status">{st}</Info>
-                <Info label="Last seen">{lastSeen && (dayNum(lastSeen) != null ? `${fmtDate(lastSeen)} (${ago(lastSeen)})` : fmtDate(lastSeen))}</Info>
                 <Info label="Sterilised">{sterilised}</Info>
                 <Info label="Rabies vaccine">
                   {a['Rabies Vaccine Date'] ? <>
@@ -119,9 +113,6 @@ function AnimalPage({ a }: { a: Animal }) {
               </dl>
               {canEdit && missingCount >= 3 && (
                 <p className="small muted">Some details are missing. Use <b>Edit details</b> to add what you know; leave the rest blank.</p>
-              )}
-              {canEdit && st !== 'Deceased' && st !== 'Adopted' && st !== 'Relocated' && (
-                <div className="row mt"><button className="btn" onClick={seenToday}>Seen today</button></div>
               )}
             </div>
           </div>
@@ -159,6 +150,8 @@ function AnimalPage({ a }: { a: Animal }) {
 function CasePanel({ c }: { c: Case }) {
   const { db, canEdit } = useApp();
   const forms = useForms();
+  const vet = atVet(c);
+  const vetOn = hasVetTracking(db);
   const meds = medsOf(db, c['Case ID']);
   const ups = updatesOf(db, c['Case ID']);
   const cost = meds.reduce((s, m) => s + (Number(m['Cost (INR)']) || 0), 0) + (Number(c['Other Cost (INR)']) || 0);
@@ -172,6 +165,7 @@ function CasePanel({ c }: { c: Case }) {
       {c.Description ? <p>{c.Description}</p> : <p className="nr">No description yet.</p>}
       <dl className="kv">
         <Info label="Reported">{reported}</Info>
+        {(vetOn || vet) && <Info label="Where now">{vet ? <b>{vetLine(c)}</b> : 'On campus'}</Info>}
         <Info label="Vet / clinic">{c['Vet / Clinic']}</Info>
         {canEdit && <Info label="Cost so far">{cost ? `₹${cost.toLocaleString('en-IN')}` : ''}</Info>}
       </dl>
@@ -212,6 +206,9 @@ function CasePanel({ c }: { c: Case }) {
         <div className="row mt">
           <button className="btn pri" onClick={() => forms.medForm(c['Case ID'])}>+ Medicine</button>
           <button className="btn" onClick={() => forms.updateForm(c['Case ID'])}>+ Update</button>
+          {vetOn && (vet
+            ? <button className="btn" onClick={() => forms.backForm(c['Case ID'])}>Back from vet</button>
+            : <button className="btn" onClick={() => forms.vetForm(c['Case ID'])}>Send to vet</button>)}
           <button className="btn" onClick={() => forms.statusForm(c['Case ID'])}>Change status</button>
         </div>
       )}

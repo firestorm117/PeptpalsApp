@@ -3,7 +3,7 @@ import { api } from './api';
 import { useApp } from './store';
 import type { Animal, Draft, SaveItem } from './types';
 import { UserError, type Field, type Values } from './components/Form';
-import { areaName, extraAnimalFields, fmtDate, inputTypeFor, nameOf, OPEN_STATUSES, openCases, problemOf, shrinkImage, sortByName, today, load, store } from './utils';
+import { areaName, atVet, CARE_ON_CAMPUS, CARE_WITH_VET, extraAnimalFields, fmtDate, hasVetTracking, inputTypeFor, nameOf, OPEN_STATUSES, openCases, problemOf, shrinkImage, sortByName, today, load, store } from './utils';
 
 const myName = () => load('pp_name', '');
 const rememberName = (n: string) => { if (n) store('pp_name', n); };
@@ -21,6 +21,8 @@ export function useForms() {
   const { db, token, save, toast, openForm } = app;
   const navigate = useNavigate();
   const L = (k: string) => db.lists[k] ?? [];
+  const vetOn = hasVetTracking(db);
+  const careOptions = () => (L('Care Location').length ? L('Care Location') : [CARE_ON_CAMPUS, CARE_WITH_VET]);
   const areaOptions = (): [string, string][] =>
     db.areas.filter(a => a['Area ID']).map(a => [a['Area ID'], (a.Zone ? a.Zone + ': ' : '') + (a['Area Name'] || a['Area ID'])]);
   const animalOptions = (): [string, string][] =>
@@ -43,7 +45,7 @@ export function useForms() {
       { k: 'Area ID', label: 'Area', type: 'select', options: areaOptions(), req: true },
       { k: 'Status', type: 'select', options: L('Animal Status'), req: true },
       { k: 'Colour / Markings', full: true, hint: 'Helps others recognise the animal' },
-      { k: 'Last Seen Date', type: 'date' }, { k: 'Temperament', type: 'select', options: L('Temperament') },
+      { k: 'Temperament', type: 'select', options: L('Temperament') },
       { k: 'Sterilised', type: 'select', options: L('Yes No') }, { k: 'Sterilisation Date', type: 'date' },
       { k: 'Ear Notch', type: 'select', options: L('Yes No') }, { k: 'Rabies Vaccine Date', type: 'date' },
       { k: 'Deworming Date', type: 'date' }, { k: 'Caretaker', label: 'Main feeder / caretaker' },
@@ -56,10 +58,10 @@ export function useForms() {
       title: a ? `Edit ${nameOf(a)}` : 'Add an animal',
       intro: a ? undefined : 'An ID like D013 or C009 is given automatically.',
       fields,
-      initial: a ?? { Status: 'Active on campus', 'Last Seen Date': today() },
+      initial: a ?? { Status: 'Active on campus' },
       submitLabel: a ? 'Save changes' : 'Add animal',
       async onSave(v) {
-        const rec = pick(v, ['Name', 'Species', 'Sex', 'Area ID', 'Status', 'Colour / Markings', 'Last Seen Date', 'Temperament', 'Sterilised',
+        const rec = pick(v, ['Name', 'Species', 'Sex', 'Area ID', 'Status', 'Colour / Markings', 'Temperament', 'Sterilised',
           'Sterilisation Date', 'Ear Notch', 'Rabies Vaccine Date', 'Deworming Date', 'Caretaker', 'Caretaker Phone', 'Notes',
           ...extras.filter(k => inputTypeFor(k) !== 'number')],
           ['Approx Age (yrs)', ...extras.filter(k => inputTypeFor(k) === 'number')]);
@@ -85,21 +87,27 @@ export function useForms() {
         { k: 'Animal ID', label: 'Animal', type: 'select', options: animalOptions(), req: true, full: true, hint: 'Not listed? Add the animal in the Directory first.' },
         { k: 'Problem Type', type: 'select', options: L('Problem Type'), req: true },
         { k: 'Severity', type: 'select', options: L('Severity'), req: true },
+        ...(vetOn ? [{ k: 'Care Location', label: 'Where is the animal now?', type: 'select' as const, options: careOptions(), req: true, full: true }] : []),
         { k: 'Description', type: 'textarea', req: true, full: true, hint: 'Where is the injury, how did it happen, how is the animal behaving' },
         { k: 'Date Reported', type: 'date', req: true }, { k: 'Reported By', req: true },
-        { k: 'Vet / Clinic' }, { k: 'Other Cost (INR)', type: 'number', hint: 'Vet fee, X ray, transport' },
+        { k: 'Vet / Clinic', hint: vetOn ? 'Required if the animal is with the vet' : undefined }, { k: 'Other Cost (INR)', type: 'number', hint: 'Vet fee, X ray, transport' },
         { k: 'photos', label: 'Photos of the injury', type: 'file', full: true }
       ],
-      initial: { 'Animal ID': animalId, 'Date Reported': today(), 'Reported By': myName() },
+      initial: { 'Animal ID': animalId, 'Date Reported': today(), 'Reported By': myName(), 'Care Location': CARE_ON_CAMPUS },
       submitLabel: 'Start case',
       async onSave(v) {
         const rec = pick(v, ['Animal ID', 'Problem Type', 'Severity', 'Description', 'Date Reported', 'Reported By', 'Vet / Clinic'], ['Other Cost (INR)']);
         rec['Case Status'] = 'Active';
+        if (vetOn) {
+          const where = v.text['Care Location'] || CARE_ON_CAMPUS;
+          rec['Care Location'] = where;
+          if (where.toLowerCase() === CARE_WITH_VET.toLowerCase()) {
+            if (!rec['Vet / Clinic']) throw new UserError('Enter the name of the vet or clinic.');
+            rec['Vet Admitted Date'] = rec['Date Reported'];
+          }
+        }
         rememberName(v.text['Reported By']);
-        const r = await save(api.saveMany(token, [
-          ['cases', rec],
-          ['animals', { 'Animal ID': rec['Animal ID'], 'Last Seen Date': rec['Date Reported'] }]
-        ]));
+        const r = await save(api.saveMany(token, [['cases', rec]]));
         await uploadFiles(v.files('photos'), {
           animalId: String(rec['Animal ID']), caseId: r.ids[0], date: String(rec['Date Reported']),
           caption: `${rec['Problem Type']} on ${fmtDate(String(rec['Date Reported']))}`, by: String(rec['Reported By'])
@@ -164,13 +172,68 @@ export function useForms() {
         const t = v.text;
         rememberName(t.By);
         const closed = !OPEN_STATUSES.includes(t['Case Status']);
+        const caseRec: Draft = { 'Case ID': caseId, 'Case Status': t['Case Status'], Severity: t.Severity, 'Date Closed': closed ? t.Date : '' };
+        // A closed case is no longer with the vet. The admitted date stays as history.
+        if (closed && atVet(c)) { caseRec['Care Location'] = CARE_ON_CAMPUS; caseRec['Expected Back Date'] = ''; }
         const items: SaveItem[] = [
-          ['cases', { 'Case ID': caseId, 'Case Status': t['Case Status'], Severity: t.Severity, 'Date Closed': closed ? t.Date : '' }],
+          ['cases', caseRec],
           ['updates', { 'Case ID': caseId, Date: t.Date, By: t.By, Update: `Status: ${t['Case Status']}, severity: ${t.Severity}${t.Note ? '. ' + t.Note : ''}` }]
         ];
         if (t['Case Status'] === 'Died') items.push(['animals', { 'Animal ID': c['Animal ID'], Status: 'Deceased' }]);
         await save(api.saveMany(token, items));
         toast('Status updated');
+      }
+    });
+  }
+
+  function vetForm(caseId: string) {
+    const c = db.cases.find(x => x['Case ID'] === caseId);
+    if (!c) return;
+    openForm({
+      title: 'Send to the vet',
+      intro: 'The animal moves to the “With the vet” list. Medicines the vet gives are not counted as doses for the team.',
+      fields: [
+        { k: 'Vet / Clinic', req: true, full: true },
+        { k: 'Vet Admitted Date', label: 'Admitted on', type: 'date', req: true },
+        { k: 'Expected Back Date', label: 'Expected back', type: 'date', hint: 'Optional' },
+        { k: 'By', req: true }, { k: 'Note', type: 'textarea', full: true }
+      ],
+      initial: { 'Vet / Clinic': c['Vet / Clinic'] ?? '', 'Vet Admitted Date': today(), By: myName() },
+      submitLabel: 'Send to vet',
+      async onSave(v) {
+        const t = v.text;
+        if (t['Expected Back Date'] && t['Expected Back Date'] < t['Vet Admitted Date']) throw new UserError('Expected back is before the admitted date.');
+        rememberName(t.By);
+        const text = `Sent to ${t['Vet / Clinic']}${t['Expected Back Date'] ? `. Expected back ${fmtDate(t['Expected Back Date'])}` : ''}${t.Note ? '. ' + t.Note : ''}`;
+        await save(api.saveMany(token, [
+          ['cases', { 'Case ID': caseId, 'Care Location': CARE_WITH_VET, 'Vet / Clinic': t['Vet / Clinic'], 'Vet Admitted Date': t['Vet Admitted Date'], 'Expected Back Date': t['Expected Back Date'] ?? '' }],
+          ['updates', { 'Case ID': caseId, Date: t['Vet Admitted Date'], By: t.By, Update: text }]
+        ]));
+        toast('Moved to the vet list');
+      }
+    });
+  }
+
+  function backForm(caseId: string) {
+    const c = db.cases.find(x => x['Case ID'] === caseId);
+    if (!c) return;
+    openForm({
+      title: 'Back from the vet',
+      intro: 'The animal returns to the “Injured on campus” list. Add the vet’s instructions in the note.',
+      fields: [
+        { k: 'Date', label: 'Back on', type: 'date', req: true }, { k: 'By', req: true },
+        { k: 'Note', type: 'textarea', full: true, hint: 'Diagnosis, medicines, when to return' }
+      ],
+      initial: { Date: today(), By: myName() },
+      submitLabel: 'Back on campus',
+      async onSave(v) {
+        const t = v.text;
+        rememberName(t.By);
+        await save(api.saveMany(token, [
+          ['cases', { 'Case ID': caseId, 'Care Location': CARE_ON_CAMPUS, 'Expected Back Date': '' }],
+          ['updates', { 'Case ID': caseId, Date: t.Date, By: t.By, Update: `Back from ${c['Vet / Clinic'] || 'the vet'} to campus${t.Note ? '. ' + t.Note : ''}` }]
+        ]));
+        toast('Back on campus');
       }
     });
   }
@@ -214,5 +277,5 @@ export function useForms() {
     });
   }
 
-  return { animalForm, caseForm, medForm, updateForm, statusForm, photoForm, loginForm };
+  return { animalForm, caseForm, medForm, updateForm, statusForm, vetForm, backForm, photoForm, loginForm };
 }

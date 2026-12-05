@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router';
 import { useApp } from '../store';
 import { useForms } from '../useForms';
-import { areaName, coverOf, EMPTY_FILTERS, load, matchesFilters, nameOf, NEEDS, openCases, parts, problemOf, sortByName, store, vaccine, zonesOf, type Filters } from '../utils';
+import { areaName, atVet, coverOf, EMPTY_FILTERS, load, matchesFilters, nameOf, needOptions, openCases, parts, problemOf, sortByName, store, vaccine, zonesOf, type Filters } from '../utils';
 import { Img } from './Img';
 import { Select } from './Form';
 
@@ -10,9 +10,13 @@ export function DirectoryView() {
   const { db, canEdit } = useApp();
   const { animalForm } = useForms();
   const loc = useLocation();
+  const needs = needOptions(db);
   const [f, setF] = useState<Filters>(() => {
     const need = (loc.state as { need?: string } | null)?.need;
-    return need ? { ...EMPTY_FILTERS, need } : { ...EMPTY_FILTERS, ...load<Partial<Filters>>('pp_filters', {}) };
+    const saved = { ...EMPTY_FILTERS, ...load<Partial<Filters>>('pp_filters', {}) };
+    // A filter saved by an older version of the site may no longer exist.
+    if (!needs.some(n => n[0] === saved.need)) saved.need = '';
+    return need ? { ...EMPTY_FILTERS, need } : saved;
   });
   useEffect(() => { store('pp_filters', f); }, [f]);
   const upd = (p: Partial<Filters>) => setF(x => ({ ...x, ...p }));
@@ -47,7 +51,7 @@ export function DirectoryView() {
           <label>Zone<Select value={f.zone} options={zonesOf(db)} empty="All zones" onChange={zone => upd({ zone, area: '' })} /></label>
           <label>Area<Select value={f.area} options={areaOpts} empty="All areas" onChange={area => upd({ area })} /></label>
           <label>Status<Select value={f.status} options={db.lists['Animal Status'] ?? []} empty="Any status" onChange={status => upd({ status })} /></label>
-          <label>Needs attention<Select value={f.need} options={NEEDS} empty="Any" onChange={need => upd({ need })} /></label>
+          <label>Needs attention<Select value={f.need} options={needs} empty="Any" onChange={need => upd({ need })} /></label>
         </div>
         <div className="sec">
           <span><b>{list.length}</b> shown: {dogs} dogs, {cats} cats{other > 0 && `, ${other} species unknown`}</span>
@@ -68,7 +72,7 @@ export function DirectoryView() {
                   <div className="nm"><b className={a.Name ? '' : 'nr'}>{nameOf(a)}</b><span className="tag">{a['Animal ID']}</span></div>
                   <div className="sub2">{parts(a.Species || 'Species unknown', areaName(db, a['Area ID']))}</div>
                   <div className="badges">
-                    {oc.length ? <span className="st inj">Injured: {problemOf(oc[0])}</span> : <span className={`st ${cls}`}>{st || 'Status unknown'}</span>}
+                    {oc.length ? <span className="st inj">{oc.some(atVet) ? 'With vet' : 'Injured'}: {problemOf(oc.find(atVet) ?? oc[0])}</span> : <span className={`st ${cls}`}>{st || 'Status unknown'}</span>}
                     {st === 'Active on campus' && vaccine(a).status === 'Overdue' && <span className="st miss">Vaccine due</span>}
                   </div>
                 </Link>

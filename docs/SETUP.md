@@ -176,6 +176,32 @@ GitHub, **Actions**, **Deploy Apps Script backend**, **Run workflow**. A green t
 * The login file lets GitHub manage Apps Script projects of the PetPals account. To cut it off at any time: https://myaccount.google.com/permissions, remove "clasp", then delete the `CLASPRC_JSON` secret.
 * If the action fails with "User has not enabled the Apps Script API", repeat 5.1.
 
+## Animals that are with the vet (one time, 2 minutes)
+
+The website can show two lists on the home page: animals injured **on campus** and animals **with the vet**. It needs three new columns in the Cases sheet. Until you do this step the site looks exactly as before and shows no vet buttons.
+
+1. In the Sheet: **Extensions, Apps Script**. Reload the tab if it was already open.
+2. In the function dropdown at the top, choose **`addVetColumns`**, then click **Run**. If Google asks for permission, allow it.
+3. The log at the bottom lists what it added. It adds:
+   * **Cases sheet:** `Care Location` (dropdown: On campus, With vet), `Vet Admitted Date` and `Expected Back Date`, at the right end.
+   * **Lists sheet:** a `Care Location` list.
+   * **Summary sheet:** two rows at the bottom counting dogs and cats with the vet.
+4. Reload the website. Now:
+   * the home page has **Injured on campus** and **With the vet**
+   * each open case has **Send to vet** / **Back from vet** buttons
+   * Report injury asks **Where is the animal now?**
+   * the Directory has a **With the vet** filter
+
+It only adds, never changes anything that is already there, and is safe to run twice. A blank Care Location means On campus, so existing cases need no changes.
+
+Good to know:
+* **Doses due today** counts only animals on campus, because the vet gives the medicines at the clinic.
+* **Send to vet** and **Back from vet** each add a line to the case's updates, so the history shows who moved the animal and when.
+* **Closing a case** (Recovered or Died) while it is with the vet puts it back to On campus; the admitted date stays.
+* Do not rename the three headings.
+
+**About "Last Seen Date" and "Days Since Seen":** the website no longer uses these. Leaving them does no harm. If you delete them, glance at the Summary sheet afterwards in case a count there used them. The website itself is not affected either way.
+
 ## Editing or deleting in the Sheet by hand
 
 Typing in cells is always safe. Deleting needs a little care:

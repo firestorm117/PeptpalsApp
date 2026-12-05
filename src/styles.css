@@ -171,3 +171,8 @@ details.hist summary { cursor: pointer; font-weight: 600; min-height: 32px; }
   .nav .iconbtn { min-width: 40px; min-height: 40px; }
 }
 .slide-wait { width: 100%; aspect-ratio: 4 / 3; background: #e3e6f0; }
+
+/* animals with the vet */
+.pill.vet { background: #dcecf9; color: #1f4f7a; }
+.d-vet { background: #5aa9e6; }
+.case.vet { border-left: 4px solid #5aa9e6; }

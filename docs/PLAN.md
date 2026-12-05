@@ -43,13 +43,13 @@ Change the `PUBLIC_HIDE` list at the top of `Code.gs` to show or hide more.
 Blue columns are formulas. The website writes only to the yellow columns.
 
 **Animals** (one row per animal)
-Animal ID (D001 for dogs, C001 for cats), Name, Species, Sex, Approx Age, Colour / Markings, Area ID, *Area Name*, Status (Active on campus, Missing, Adopted, Relocated, Deceased), Last Seen Date, *Days Since Seen*, Sterilised, Sterilisation Date, Ear Notch, Rabies Vaccine Date, *Next Vaccine Due*, *Vaccine Status*, Deworming Date, *Next Deworming Due*, *Currently Injured*, *Photo Count*, Temperament, Caretaker, Caretaker Phone, Notes, Added On
+Animal ID (D001 for dogs, C001 for cats), Name, Species, Sex, Approx Age, Colour / Markings, Area ID, *Area Name*, Status (Active on campus, Missing, Adopted, Relocated, Deceased), Sterilised, Sterilisation Date, Ear Notch, Rabies Vaccine Date, *Next Vaccine Due*, *Vaccine Status*, Deworming Date, *Next Deworming Due*, *Currently Injured*, *Photo Count*, Temperament, Caretaker, Caretaker Phone, Notes, Added On
 
 **Areas** (locations, kept separate so the location schema can change later)
 Area ID, Area Name, Zone, Description, *Dogs on Campus*, *Cats on Campus*, *Injured Now*
 
 **Cases** (one row per injury or illness)
-Case ID, Animal ID, *Animal Name*, *Species*, Date Reported, Problem Type, Description, Severity (Mild, Moderate, Severe, Critical), Case Status (Active, Recovering, Recovered, Died), Vet / Clinic, Reported By, Date Closed, *Days Open*, *Medicine Cost*, Other Cost, *Total Cost*, Notes
+Case ID, Animal ID, *Animal Name*, *Species*, Date Reported, Problem Type, Description, Severity (Mild, Moderate, Severe, Critical), Case Status (Active, Recovering, Recovered, Died), Vet / Clinic, Reported By, Date Closed, *Days Open*, *Medicine Cost*, Other Cost, *Total Cost*, Notes, Care Location (On campus, With vet), Vet Admitted Date, Expected Back Date
 
 **Medications** (one row per medicine course)
 Med ID, Case ID, *Animal ID*, *Animal Name*, Medicine, Dose, Route, Times per Day, Timing, Start Date, No. of Days, *End Date*, *Med Status*, *Days Left*, Cost, Notes
@@ -72,6 +72,10 @@ Areas 1 ── many Animals 1 ── many Cases 1 ── many Medications
 ```
 "Injured now" means the animal has at least one case that is Active or Recovering.
 
+**Where the animal is** is a separate question from how far along the case is, so it has its own column: **Care Location** on the Cases sheet. A blank counts as On campus. A case that is With vet shows in its own list on the home page and is left out of the team's "doses due today" count, because the vet gives those medicines. Closing a case (Recovered or Died) resets it to On campus; the admitted date stays as history. The vet controls on the website stay hidden until the one-time `addVetColumns` function has been run (see docs/SETUP.md).
+
+The old **Last Seen Date** and **Days Since Seen** columns are no longer used by the website. They can stay in the Sheet; the site ignores them. If you delete them, check the Summary sheet afterwards.
+
 ### Changing locations later
 All location data lives in the **Areas** sheet. Animals only store an Area ID, so you can rename areas, add new ones, or change the Zone grouping without touching animal rows. If you add new columns to Areas (for example Building, Latitude, Longitude), the website keeps working; tell me and I will show them in the filters.
 
@@ -82,9 +86,9 @@ All location data lives in the **Areas** sheet. Animals only store an Area ID, s
   open site ──► │ INJURED NOW (home)         │
                 │ big count, severity chips, │
                 │ doses due today            │
-                │ cards, most serious first  │
+                │ INJURED ON CAMPUS list     │
+                │ WITH THE VET list          │
                 │ "Also keep an eye on":     │
-                │  not seen 3+ days,         │
                 │  vaccine overdue,          │
                 │  not sterilised ───────────┼──► Directory with that filter
                 └──────────┬─────────────────┘
@@ -96,13 +100,13 @@ All location data lives in the **Areas** sheet. Animals only store an Area ID, s
                 │  thumbnails, add photos,   │
                 │  set cover)                │
                 │ health and care            │
-                │  ("Seen today" button)     │
                 │ current injury:            │
                 │  problem, severity, vet,   │
                 │  cost, medicines with      │
                 │  day X of Y, updates       │
                 │  [+ Medicine] [+ Update]   │
-                │  [Change status]           │
+                │  [Send to vet / Back from  │
+                │   vet] [Change status]     │
                 │ past cases                 │
                 └────────────────────────────┘
                            ▲ tap a card
@@ -118,6 +122,8 @@ All location data lives in the **Areas** sheet. Animals only store an Area ID, s
   "+ Report injury" (always in the top bar)
      → pick animal, problem, severity, description, photos
      → animal appears on INJURED NOW
+  "Send to vet" → animal moves to WITH THE VET (clinic, date, expected back)
+  "Back from vet" → animal returns to INJURED ON CAMPUS (vet's note saved)
   "Change status" → Recovered or Died closes the case
      → animal leaves INJURED NOW (Died also marks it Deceased)
 ```

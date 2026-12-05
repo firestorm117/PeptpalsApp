@@ -116,17 +116,20 @@ export function caseDay(c: Case): string {
 
 /** Columns the site already knows how to show. */
 const ANIMAL_CORE = ['Animal ID', 'Name', 'Species', 'Sex', 'Approx Age (yrs)', 'Colour / Markings', 'Area ID', 'Status',
-  'Last Seen Date', 'Sterilised', 'Sterilisation Date', 'Ear Notch', 'Rabies Vaccine Date', 'Deworming Date', 'Temperament',
+  'Sterilised', 'Sterilisation Date', 'Ear Notch', 'Rabies Vaccine Date', 'Deworming Date', 'Temperament',
   'Caretaker', 'Caretaker Phone', 'Notes', 'Added On'];
 /** Formula columns in the template: calculated by the Sheet, never typed. */
-const ANIMAL_FORMULAS = ['Area Name', 'Days Since Seen', 'Next Vaccine Due', 'Vaccine Status', 'Next Deworming Due',
+const ANIMAL_FORMULAS = ['Area Name', 'Next Vaccine Due', 'Vaccine Status', 'Next Deworming Due',
   'Currently Injured', 'Photo Count'];
+
+/** Columns the site no longer uses. They may stay in the Sheet; the site ignores them. */
+const ANIMAL_IGNORED = ['Last Seen Date', 'Days Since Seen'];
 
 /** Any other column in the Animals sheet, in Sheet order. Lets the group add e.g. "Weight (kg)" with no code change. */
 export function extraAnimalFields(db: DB): string[] {
   const seen = new Set<string>();
   db.animals.forEach(a => Object.keys(a).forEach(k => seen.add(k)));
-  return [...seen].filter(k => k && !ANIMAL_CORE.includes(k) && !ANIMAL_FORMULAS.includes(k));
+  return [...seen].filter(k => k && !ANIMAL_CORE.includes(k) && !ANIMAL_FORMULAS.includes(k) && !ANIMAL_IGNORED.includes(k));
 }
 
 /** Picks an input type from the column heading. */
@@ -145,6 +148,28 @@ export const findArea = (db: DB, id?: string) => db.areas.find(a => a['Area ID']
 export const areaName = (db: DB, id?: string) => findArea(db, id)?.['Area Name'] || id || 'Area not recorded';
 export const openCases = (db: DB, id: string): Case[] =>
   db.cases.filter(c => c['Animal ID'] === id && OPEN_STATUSES.includes(c['Case Status']));
+/* ===== animals with the vet ===== */
+
+export const CARE_ON_CAMPUS = 'On campus';
+export const CARE_WITH_VET = 'With vet';
+/** The vet controls appear only after the Care Location column and list exist in the Sheet. */
+export const hasVetTracking = (db: DB) => (db.lists['Care Location'] ?? []).length > 0;
+/** True when the case is currently with the vet. Blank or anything else counts as on campus. */
+export const atVet = (c: Pick<Case, 'Care Location'>) => (c['Care Location'] ?? '').trim().toLowerCase() === CARE_WITH_VET.toLowerCase();
+/** "day 3 at the vet", or nothing when the admitted date is missing. */
+export function vetDay(c: Case): string {
+  const n = since(c['Vet Admitted Date']);
+  return n == null ? '' : `day ${n + 1} at the vet`;
+}
+/** One line about where the animal is: clinic, since when, expected back. */
+export function vetLine(c: Case): string {
+  return parts(
+    c['Vet / Clinic'] || 'With the vet',
+    c['Vet Admitted Date'] && `since ${fmtDate(c['Vet Admitted Date'])}`,
+    vetDay(c),
+    c['Expected Back Date'] && `expected back ${fmtDate(c['Expected Back Date'])}`
+  );
+}
 export const medsOf = (db: DB, caseId: string): Med[] => db.meds.filter(m => m['Case ID'] === caseId);
 export const updatesOf = (db: DB, caseId: string): CaseUpdate[] =>
   db.updates.filter(u => u['Case ID'] === caseId).sort((a, b) => String(b.Date).localeCompare(String(a.Date)));
@@ -168,10 +193,12 @@ export interface Filters { q: string; sp: string; zone: string; area: string; st
 export const EMPTY_FILTERS: Filters = { q: '', sp: 'All', zone: '', area: '', status: '', need: '' };
 export const NEEDS: [string, string][] = [
   ['injured', 'Injured now'],
-  ['unseen', 'Not seen 3+ days'],
   ['vaccine', 'Vaccine overdue'],
   ['unster', 'Not sterilised']
 ];
+/** The filter choices. "With the vet" appears once the Sheet has the Care Location column. */
+export const needOptions = (db: DB): [string, string][] =>
+  (hasVetTracking(db) ? [NEEDS[0], ['atvet', 'With the vet'] as [string, string], ...NEEDS.slice(1)] : NEEDS);
 
 export function matchesFilters(db: DB, a: Animal, f: Filters): boolean {
   if (f.sp !== 'All' && a.Species !== f.sp) return false;
@@ -180,7 +207,7 @@ export function matchesFilters(db: DB, a: Animal, f: Filters): boolean {
   if (f.status && a.Status !== f.status) return false;
   const onCampus = a.Status === 'Active on campus';
   if (f.need === 'injured' && !openCases(db, a['Animal ID']).length) return false;
-  if (f.need === 'unseen' && !(onCampus && (since(a['Last Seen Date']) ?? 0) >= 3)) return false;
+  if (f.need === 'atvet' && !openCases(db, a['Animal ID']).some(atVet)) return false;
   if (f.need === 'vaccine' && !(onCampus && vaccine(a).status === 'Overdue')) return false;
   if (f.need === 'unster' && !(onCampus && a.Sterilised === 'No')) return false;
   if (f.q) {

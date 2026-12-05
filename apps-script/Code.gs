@@ -488,3 +488,93 @@ function setup() {
       : 'WARNING: no password yet. Add Script property NEW_PASSWORD and run setup() again.');
   }
 }
+
+/* ===== one time: columns for animals that are with the vet (run from the editor) ===== */
+
+function colLetter_(n) {
+  let s = '';
+  while (n > 0) {
+    const m = (n - 1) % 26;
+    s = String.fromCharCode(65 + m) + s;
+    n = Math.floor((n - 1) / 26);
+  }
+  return s;
+}
+
+/**
+ * Adds three columns to the end of the Cases sheet (Care Location, Vet Admitted Date, Expected Back
+ * Date), a Care Location list to the Lists sheet, and two rows to the Summary sheet. Only adds:
+ * existing cells are never changed. Safe to run twice: whatever already exists is skipped.
+ * Until this has been run, the website hides everything about the vet.
+ */
+function addVetColumns() {
+  const ss = SpreadsheetApp.getActive();
+  const log = [];
+  const lists = sheet_('lists');
+  const cases = sheet_('cases');
+
+  // 1. The dropdown list on the Lists sheet. The website shows the vet controls once this exists.
+  const lw = Math.max(lists.getLastColumn(), 1);
+  const lhead = lists.getRange(1, 1, 1, lw).getValues()[0].map(String);
+  if (lhead.indexOf('Care Location') < 0) {
+    const col = lw + 1;
+    lists.getRange(1, lw).copyTo(lists.getRange(1, col), SpreadsheetApp.CopyPasteType.PASTE_FORMAT, false);
+    lists.getRange(1, col).setValue('Care Location');
+    lists.getRange(2, col, 2, 1).setValues([['On campus'], ['With vet']]);
+    log.push('Lists: added Care Location');
+  } else {
+    log.push('Lists: Care Location already there');
+  }
+
+  // 2. The columns on the Cases sheet, formatted like the Notes column.
+  const cw = cases.getLastColumn();
+  const chead = cases.getRange(1, 1, 1, cw).getValues()[0].map(String);
+  const rows = Math.max(cases.getLastRow(), 2);
+  const style = (chead.indexOf('Notes') >= 0 ? chead.indexOf('Notes') : cw - 1) + 1;
+  ['Care Location', 'Vet Admitted Date', 'Expected Back Date'].forEach(h => {
+    if (chead.indexOf(h) >= 0) { log.push('Cases: ' + h + ' already there'); return; }
+    const col = chead.length + 1;
+    cases.getRange(1, style, rows, 1).copyTo(cases.getRange(1, col, rows, 1), SpreadsheetApp.CopyPasteType.PASTE_FORMAT, false);
+    cases.getRange(1, col).setValue(h);
+    cases.setColumnWidth(col, 140);
+    if (h === 'Care Location') {
+      const rule = SpreadsheetApp.newDataValidation().requireValueInList(['On campus', 'With vet'], true).setAllowInvalid(false).build();
+      cases.getRange(2, col, rows - 1, 1).setDataValidation(rule);
+    } else {
+      cases.getRange(2, col, rows - 1, 1).setNumberFormat('dd-mmm-yyyy');
+    }
+    chead.push(h);
+    log.push('Cases: added ' + h);
+  });
+
+  // 3. Two rows at the bottom of the Summary sheet: dogs and cats that are with the vet right now.
+  const sum = ss.getSheetByName('Summary');
+  const colOf = h => chead.indexOf(h) + 1;
+  if (!sum) {
+    log.push('Summary: sheet not found, skipped');
+  } else if (!colOf('Species') || !colOf('Case Status') || !colOf('Care Location')) {
+    log.push('Summary: a needed Cases column is missing, skipped');
+  } else {
+    const last = sum.getLastRow();
+    const labels = sum.getRange(1, 1, last, 1).getValues().map(r => String(r[0]));
+    if (labels.indexOf('With the vet right now (open cases)') >= 0) {
+      log.push('Summary: rows already there');
+    } else {
+      const at = last + 2;
+      const from = labels.findIndex(t => t.indexOf('Injured right now') === 0) + 1;
+      if (from > 0) sum.getRange(from, 1, 2, 4).copyTo(sum.getRange(at, 1, 2, 4), SpreadsheetApp.CopyPasteType.PASTE_FORMAT, false);
+      const sheetName = SHEETS.cases;
+      const rng = h => sheetName + '!$' + colLetter_(colOf(h)) + '$2:$' + colLetter_(colOf(h));
+      const count = sp => ['Active', 'Recovering'].map(st =>
+        'COUNTIFS(' + rng('Species') + ',"' + sp + '",' + rng('Case Status') + ',"' + st + '",' + rng('Care Location') + ',"With vet")').join('+');
+      sum.getRange(at, 1, 1, 4).setValues([['With the vet right now (open cases)', 'Dogs', 'Cats', 'Total']]);
+      sum.getRange(at + 1, 1).setValue('Cases with the vet');
+      sum.getRange(at + 1, 2).setFormula('=' + count('Dog'));
+      sum.getRange(at + 1, 3).setFormula('=' + count('Cat'));
+      sum.getRange(at + 1, 4).setFormula('=B' + (at + 1) + '+C' + (at + 1));
+      log.push('Summary: added rows at ' + at);
+    }
+  }
+  clearCache();
+  Logger.log(log.join(' | '));
+}
