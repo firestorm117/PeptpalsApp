@@ -50,7 +50,7 @@ export function HomeView() {
               const status = parts(c['Case Status'], caseDay(c));
               return (
                 <Link key={c['Case ID']} to={`/animal/${a['Animal ID']}`} className="case">
-                  <Img src={coverOf(db, a)} animal={a} alt={nameOf(a)} />
+                  <Img src={coverOf(db, a)} animal={a} alt={nameOf(a)} w={400} />
                   <div>
                     <div className="t">
                       <h3>{nameOf(a)}</h3>

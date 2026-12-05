@@ -64,7 +64,7 @@ export function DirectoryView() {
               const cls = st === 'Missing' ? 'miss' : /Deceased|Adopted|Relocated/.test(st) ? 'gone' : '';
               return (
                 <Link key={a['Animal ID']} to={`/animal/${a['Animal ID']}`} className="card">
-                  <Img src={coverOf(db, a)} animal={a} alt={nameOf(a)} />
+                  <Img src={coverOf(db, a)} animal={a} alt={nameOf(a)} w={400} />
                   <div className="nm"><b className={a.Name ? '' : 'nr'}>{nameOf(a)}</b><span className="tag">{a['Animal ID']}</span></div>
                   <div className="sub2">{parts(a.Species || 'Species unknown', areaName(db, a['Area ID']))}</div>
                   <div className="badges">

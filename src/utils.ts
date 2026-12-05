@@ -142,6 +142,12 @@ export const photosOf = (db: DB, id: string): Photo[] =>
     .filter(p => p['Animal ID'] === id)
     .sort((a, b) => Number(b.Primary === 'Yes') - Number(a.Primary === 'Yes'));
 export const sortByName = (a: Animal, b: Animal) => nameOf(a).localeCompare(nameOf(b));
+/**
+ * Drive thumbnail links carry the size (sz=w1600). Ask for the width a spot really needs, so a small
+ * card downloads a few KB instead of the full photo. Other kinds of links are left alone.
+ */
+export const sized = (url: string, width: number) => url.replace(/([?&]sz=)w\d+/, `$1w${width}`);
+
 export const coverOf = (db: DB, a: Animal) => photosOf(db, a['Animal ID'])[0]?.['Photo URL'] || placeholder(a);
 export const zonesOf = (db: DB) => [...new Set(db.areas.map(a => a.Zone).filter((z): z is string => !!z))];
 

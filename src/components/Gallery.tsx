@@ -9,11 +9,14 @@ interface Props { animal: Animal; photos: Photo[]; onIndex(i: number): void }
 export function Gallery({ animal, photos, onIndex }: Props) {
   const track = useRef<HTMLDivElement>(null);
   const [i, setI] = useState(0);
+  // Only the photo on screen and its neighbours are downloaded. The rest wait until you swipe to them.
+  const [opened, setOpened] = useState<number[]>([0, 1]);
   const slides: Partial<Photo>[] = photos.length ? photos : [{ 'Photo URL': placeholder(animal), Caption: 'No photos yet' }];
   const n = slides.length;
 
   useEffect(() => { onIndex(i); }, [i, onIndex]);
-  useEffect(() => { setI(0); track.current?.scrollTo({ left: 0 }); }, [animal['Animal ID'], photos.length]);
+  useEffect(() => { setOpened(o => [...new Set([...o, i - 1, i, i + 1])]); }, [i]);
+  useEffect(() => { setI(0); setOpened([0, 1]); track.current?.scrollTo({ left: 0 }); }, [animal['Animal ID'], photos.length]);
 
   const show = (k: number) => {
     const next = (k + n) % n;
@@ -37,7 +40,7 @@ export function Gallery({ animal, photos, onIndex }: Props) {
         >
           {slides.map((p, k) => (
             <div className="slide" key={p['Photo ID'] ?? k}>
-              <Img src={p['Photo URL'] ?? ''} animal={animal} alt={p.Caption ?? ''} />
+              {opened.includes(k) ? <Img src={p['Photo URL'] ?? ''} animal={animal} alt={p.Caption ?? ''} w={1200} /> : <div className="slide-wait" aria-hidden="true" />}
               <div className="cap">
                 {[p.Caption, fmtDate(p['Date Taken']), p.Primary === 'Yes' ? 'Cover' : ''].filter(Boolean).join(' · ')}
               </div>
@@ -55,7 +58,7 @@ export function Gallery({ animal, photos, onIndex }: Props) {
         <div className="thumbs">
           {photos.map((p, k) => (
             <button key={p['Photo ID']} className={k === i ? 'on' : ''} aria-label={`Photo ${k + 1}`} onClick={() => show(k)}>
-              <Img src={p['Photo URL']} animal={animal} />
+              <Img src={p['Photo URL']} animal={animal} w={160} />
             </button>
           ))}
         </div>
