@@ -1,8 +1,8 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { api, isAuthError, isDemo, isGoneError } from './api';
 import type { DB, SaveResult } from './types';
 import { load, normalize, publicCopy, store } from './utils';
-import { UserError, type FormConfig } from './components/Form';
+import { networkStarted, UserError, type FormConfig } from './components/Form';
 
 interface AppState {
   db: DB;
@@ -16,6 +16,8 @@ interface AppState {
   logout(): Promise<void>;
   toast(msg: string): void;
   openForm(cfg: FormConfig): void;
+  /** Brings a form back after a failed background save, unless another form is already open. */
+  reopenForm(cfg: FormConfig): void;
 }
 
 const Ctx = createContext<AppState | null>(null);
@@ -27,7 +29,7 @@ export function useApp(): AppState {
 }
 
 interface ProviderProps {
-  children: (state: { status: 'loading' | 'error' | 'ready'; error: string; toast: string; form: FormConfig | null; closeForm(): void }) => ReactNode;
+  children: (state: { status: 'loading' | 'error' | 'ready'; error: string; toast: string; pending: number; form: FormConfig | null; closeForm(): void }) => ReactNode;
 }
 
 /**
@@ -53,6 +55,17 @@ export function AppProvider({ children }: ProviderProps) {
   const [token, setTokenState] = useState<string>(() => load('pp_token', ''));
   const [toastMsg, setToastMsg] = useState('');
   const [form, setForm] = useState<FormConfig | null>(null);
+  const [pending, setPending] = useState(0);
+  const started = useRef(0);
+  const applied = useRef(0);
+
+  // Leaving the page mid save would lose it, so ask first.
+  useEffect(() => {
+    if (!pending) return;
+    const warn = (e: BeforeUnloadEvent) => { e.preventDefault(); };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [pending]);
 
   const setToken = useCallback((t: string) => { setTokenState(t); store('pp_token', t); }, []);
 
@@ -86,10 +99,15 @@ export function AppProvider({ children }: ProviderProps) {
       syncing,
       toast: setToastMsg,
       openForm: setForm,
+      reopenForm: cfg => setForm(cur => cur ?? cfg),
       async save(p) {
+        networkStarted();
+        const seq = (started.current += 1);
+        setPending(n => n + 1);
         try {
           const r = await p;
-          setDb(r.data);
+          // Saves can finish out of order: never replace newer data with older data.
+          if (seq > applied.current) { applied.current = seq; setDb(r.data); }
           return r;
         } catch (e) {
           if (isAuthError(e)) {
@@ -106,6 +124,8 @@ export function AppProvider({ children }: ProviderProps) {
             setToastMsg('Could not save: ' + (e instanceof Error ? e.message : String(e)));
           }
           throw e;
+        } finally {
+          setPending(n => n - 1);
         }
       },
       async login(password) {
@@ -122,6 +142,6 @@ export function AppProvider({ children }: ProviderProps) {
   }, [db, token, syncing, setToken, setDb]);
 
   const status = error ? 'error' : value ? 'ready' : 'loading';
-  const ui = children({ status, error, toast: toastMsg, form, closeForm: () => setForm(null) });
+  const ui = children({ status, error, toast: toastMsg, pending, form, closeForm: () => setForm(null) });
   return value ? <Ctx.Provider value={value}>{ui}</Ctx.Provider> : <>{ui}</>;
 }

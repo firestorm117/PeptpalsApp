@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { isAuthError } from '../api';
+import { useApp } from '../store';
 
 export type FieldType = 'text' | 'number' | 'date' | 'select' | 'textarea' | 'file' | 'password' | 'tel';
 export type Option = string | [value: string, label: string];
@@ -24,12 +26,23 @@ export interface FormConfig {
   intro?: string;
   fields: Field[];
   initial?: object;
+  /** Files kept when a form is reopened after a failed background save. */
+  initialFiles?: Record<string, File[]>;
+  /** Message shown when a form is reopened after a failed background save. */
+  initialError?: string;
   submitLabel?: string;
   onSave(v: Values): Promise<void>;
 }
 
 /** Throw this from onSave to show its message in the form instead of the generic one. */
 export class UserError extends Error {}
+
+/**
+ * A form closes as soon as its save reaches the network, and the save finishes in the background.
+ * store.save calls this the moment a request starts; the form that is submitting reacts to it.
+ */
+let detachHook: (() => void) | null = null;
+export const networkStarted = () => detachHook?.();
 
 export function Select({ id, value, options, empty, onChange }: {
   id?: string; value: string; options: Option[]; empty?: string; onChange(v: string): void;
@@ -49,8 +62,9 @@ export function FormModal({ cfg, onClose }: { cfg: FormConfig; onClose(): void }
   const [text, setText] = useState<Record<string, string>>(() =>
     Object.fromEntries(cfg.fields.map(f => [f.k, (cfg.initial as Record<string, unknown> | undefined)?.[f.k] == null ? '' : String((cfg.initial as Record<string, unknown>)[f.k])]))
   );
-  const [files, setFiles] = useState<Record<string, File[]>>({});
-  const [err, setErr] = useState('');
+  const { reopenForm } = useApp();
+  const [files, setFiles] = useState<Record<string, File[]>>(() => cfg.initialFiles ?? {});
+  const [err, setErr] = useState(cfg.initialError ?? '');
   const [busy, setBusy] = useState(false);
   const [showPw, setShowPw] = useState(false);
   const firstRef = useRef<HTMLElement | null>(null);
@@ -78,16 +92,28 @@ export function FormModal({ cfg, onClose }: { cfg: FormConfig; onClose(): void }
     setErr('');
     setBusy(true);
     const trimmed = Object.fromEntries(Object.entries(text).map(([k, v]) => [k, v.trim()]));
+    // Checks run first and stay in the form. Once the save reaches the network the form closes and the
+    // save finishes in the background, so the volunteer can keep working.
+    let detached = false;
+    const hook = () => { if (!detached) { detached = true; onClose(); } };
+    detachHook = hook;
     try {
       await cfg.onSave({
         text: trimmed,
         num: k => (trimmed[k] === '' || trimmed[k] == null ? '' : Number(trimmed[k])),
         files: k => files[k] ?? []
       });
-      onClose();
+      if (!detached) onClose();
     } catch (ex) {
-      setBusy(false);
-      setErr(ex instanceof UserError ? ex.message : 'Not saved. Check your connection and try again.');
+      if (!detached) {
+        setBusy(false);
+        setErr(ex instanceof UserError ? ex.message : 'Not saved. Check your connection and try again.');
+      } else if (!(ex instanceof UserError) && !isAuthError(ex)) {
+        // The background save failed (no signal, say). Bring the form back with everything typed so nothing is lost.
+        reopenForm({ ...cfg, initial: { ...(cfg.initial ?? {}), ...trimmed }, initialFiles: files, initialError: 'Not saved, nothing was lost. Check your connection and press save again.' });
+      }
+    } finally {
+      if (detachHook === hook) detachHook = null;
     }
   }
 
@@ -144,6 +170,7 @@ export function FormModal({ cfg, onClose }: { cfg: FormConfig; onClose(): void }
               <label key={f.k} className={f.full ? 'full' : undefined}>
                 <span>{f.label ?? f.k}{f.req && <span className="req"> *</span>}</span>
                 {input}
+                {f.type === 'file' && !!files[f.k]?.length && <span className="hint">{files[f.k].length} photo{files[f.k].length > 1 ? 's' : ''} attached. Pick again to change.</span>}
                 {f.hint && <span className="hint">{f.hint}</span>}
                 {f.type === 'date' && !!text[f.k] && !/^\d{4}-\d{2}-\d{2}$/.test(text[f.k]) && (
                   <span className="hint">Not a full date in the Sheet. Type it as YYYY-MM-DD, or clear it if unknown.</span>

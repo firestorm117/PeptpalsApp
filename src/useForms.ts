@@ -33,9 +33,26 @@ export function useForms() {
 
   async function uploadFiles(files: File[], meta: { animalId: string; caseId?: string; caption?: string; date?: string; by?: string; primary?: boolean }) {
     for (let i = 0; i < files.length; i += 1) {
-      const dataUrl = await shrinkImage(files[i]);
-      await save(api.uploadPhoto(token, { ...meta, dataUrl, primary: i === 0 && !!meta.primary }));
+      try {
+        const dataUrl = await shrinkImage(files[i]);
+        await save(api.uploadPhoto(token, { ...meta, dataUrl, primary: i === 0 && !!meta.primary }));
+      } catch (e) {
+        // Photos already sent must not be sent again when the form reopens, so report the partial result instead.
+        if (i === 0) throw e;
+        throw new UserError(`${i} of ${files.length} photos were added. Add the rest again.`);
+      }
     }
+  }
+
+  /** For a new animal or case: the record is already saved, so a failed photo must not bring the form back (it would add a second record). */
+  async function uploadAfterSave(files: File[], meta: Parameters<typeof uploadFiles>[1]) {
+    try { await uploadFiles(files, meta); } catch { toast('Saved, but the photos did not upload. Add them from the animal page.'); }
+  }
+
+  /** Moves to a new page only if the volunteer is still where they pressed save. */
+  function goIfStillHere() {
+    const p = window.location.pathname;
+    return (to: string) => { if (window.location.pathname === p) navigate(to); };
   }
 
   function animalForm(a?: Animal) {
@@ -85,10 +102,11 @@ export function useForms() {
         } else {
           rec['Added On'] = today();
         }
+        const go = goIfStillHere();
         const r = await save(api.saveMany(token, [['animals', rec]]));
         const id = r.ids[0];
-        await uploadFiles(v.files('photos'), { animalId: id, date: today(), by: myName() });
-        if (!a) { toast(`Added ${rec.Name} as ${id}`); navigate(`/animal/${id}`); } else toast('Saved');
+        await uploadAfterSave(v.files('photos'), { animalId: id, date: today(), by: myName() });
+        if (!a) { toast(`Added ${rec.Name} as ${id}`); go(`/animal/${id}`); } else toast('Saved');
       }
     });
   }
@@ -121,13 +139,14 @@ export function useForms() {
           }
         }
         rememberName(v.text['Reported By']);
+        const go = goIfStillHere();
         const r = await save(api.saveMany(token, [['cases', rec]]));
-        await uploadFiles(v.files('photos'), {
+        await uploadAfterSave(v.files('photos'), {
           animalId: String(rec['Animal ID']), caseId: r.ids[0], date: String(rec['Date Reported']),
           caption: `${rec['Problem Type']} on ${fmtDate(String(rec['Date Reported']))}`, by: String(rec['Reported By'])
         });
         toast(`Case ${r.ids[0]} started`);
-        navigate(`/animal/${rec['Animal ID']}`);
+        go(`/animal/${rec['Animal ID']}`);
       }
     });
   }

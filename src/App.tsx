@@ -18,7 +18,7 @@ export default function App() {
     <BrowserRouter>
       <ScrollToTop />
       <AppProvider>
-        {({ status, error, toast, form, closeForm }) => (
+        {({ status, error, toast, pending, form, closeForm }) => (
           <>
             {status === 'loading' && <div className="loading">Loading animals…</div>}
             {status === 'error' && <div className="loading">Could not load data: {error}</div>}
@@ -36,6 +36,7 @@ export default function App() {
                 {form && <FormModal cfg={form} onClose={closeForm} />}
               </>
             )}
+            {pending > 0 && <div className="pend" role="status"><i className="spin" />Saving{pending > 1 ? ` ${pending} changes` : ''}…</div>}
             {toast && <div className="toast" role="status">{toast}</div>}
           </>
         )}
