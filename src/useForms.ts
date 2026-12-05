@@ -21,10 +21,11 @@ export function useForms() {
   const { db, token, save, toast, openForm } = app;
   const navigate = useNavigate();
   const L = (k: string) => db.lists[k] ?? [];
-  const areaOptions = (): [string, string][] => db.areas.map(a => [a['Area ID'], (a.Zone ? a.Zone + ': ' : '') + a['Area Name']]);
+  const areaOptions = (): [string, string][] =>
+    db.areas.filter(a => a['Area ID']).map(a => [a['Area ID'], (a.Zone ? a.Zone + ': ' : '') + (a['Area Name'] || a['Area ID'])]);
   const animalOptions = (): [string, string][] =>
     db.animals
-      .filter(a => a.Status !== 'Deceased')
+      .filter(a => a['Animal ID'] && a.Status !== 'Deceased')
       .sort(sortByName)
       .map(a => [a['Animal ID'], `${nameOf(a)} (${a['Animal ID']}, ${areaName(db, a['Area ID'])})`]);
 

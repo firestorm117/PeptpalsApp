@@ -1,8 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { api, isAuthError, isDemo } from './api';
+import { api, isAuthError, isDemo, isGoneError } from './api';
 import type { DB, SaveResult } from './types';
 import { load, normalize, publicCopy, store } from './utils';
-import type { FormConfig } from './components/Form';
+import { UserError, type FormConfig } from './components/Form';
 
 interface AppState {
   db: DB;
@@ -96,6 +96,12 @@ export function AppProvider({ children }: ProviderProps) {
             setToken('');
             setDb({ ...db, canEdit: false });
             setToastMsg('Your login expired. Please log in again.');
+          } else if (isGoneError(e)) {
+            // Someone deleted the animal or case in the Sheet. Show the real data again and say so.
+            const msg = (e as Error).message.replace(/^GONE:\s*/, '');
+            api.getAll(token).then(setDb).catch(() => undefined);
+            setToastMsg(msg);
+            throw new UserError(msg);
           } else {
             setToastMsg('Could not save: ' + (e instanceof Error ? e.message : String(e)));
           }

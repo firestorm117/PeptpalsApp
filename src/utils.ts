@@ -76,14 +76,25 @@ export function normalize(d: DB): DB {
     (rows ?? []).map(r => Object.fromEntries(
       Object.entries(r as object).map(([k, v]) => [k, v == null ? '' : typeof v === 'string' ? v.trim() : String(v)])
     ) as T);
+  // A row copied and pasted in the Sheet repeats its ID. Keep the first one so lists show it once.
+  const uniq = <T,>(rows: T[], idKey: string): T[] => {
+    const seen = new Set<string>();
+    return rows.filter(r => {
+      const id = (r as Record<string, string>)[idKey];
+      if (!id) return true;
+      if (seen.has(id)) return false;
+      seen.add(id);
+      return true;
+    });
+  };
   return {
     ...d,
-    areas: clean(d.areas),
-    animals: clean(d.animals),
-    cases: clean(d.cases),
-    meds: clean(d.meds),
-    updates: clean(d.updates),
-    photos: clean(d.photos).filter(p => p['Photo URL']),
+    areas: uniq(clean(d.areas), 'Area ID'),
+    animals: uniq(clean(d.animals), 'Animal ID'),
+    cases: uniq(clean(d.cases), 'Case ID'),
+    meds: uniq(clean(d.meds), 'Med ID'),
+    updates: uniq(clean(d.updates), 'Update ID'),
+    photos: uniq(clean(d.photos).filter(p => p['Photo URL']), 'Photo ID'),
     lists: Object.fromEntries(Object.entries(d.lists ?? {}).map(([k, v]) => [k, (v ?? []).map(String).filter(Boolean)])),
     canEdit: !!d.canEdit
   };

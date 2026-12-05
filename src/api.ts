@@ -40,3 +40,6 @@ const liveApi: Api = {
 export const api: Api = isDemo ? demoApi : liveApi;
 
 export const isAuthError = (e: unknown) => e instanceof Error && e.message.startsWith('AUTH');
+
+/** The record was deleted in the Sheet after the page loaded. */
+export const isGoneError = (e: unknown) => e instanceof Error && e.message.startsWith('GONE');

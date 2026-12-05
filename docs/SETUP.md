@@ -140,7 +140,7 @@ Open the address it prints (usually http://localhost:5173). `npm run build` chec
 * **Changes to Code.gs have no effect**: you saved but did not deploy a **New version** (step 1.4).
 * **"Too many wrong attempts"**: wait 15 minutes. This protects against password guessing.
 * **Photos do not show**: the photo file's sharing must be "Anyone with the link". The script sets this on upload; files added to Drive by hand need it set manually.
-* **A change made directly in the Sheet does not show on the site**: the API keeps a ready made copy of the data for speed. Typing in a cell clears it at once. Deleting whole rows or adding a column does not, so the site catches up within 30 minutes. To see it at once: Apps Script editor, choose `clearCache` in the function dropdown, **Run**.
+* **A change made directly in the Sheet does not show on the site**: the API keeps a ready made copy of the data for speed. Typing in a cell clears it at once. Deleting whole rows or adding a column does not, so the site catches up within 5 minutes. To make it instant, add the On change trigger (see "Editing or deleting in the Sheet by hand"), or choose `clearCache` in the function dropdown and **Run**.
 * **Logged out unexpectedly**: logins never expire by themselves. They end only when someone runs `setup()` with a new password, or when the browser data of that device is cleared.
 
 ## Part 5: Automatic backend updates (optional, one time)
@@ -175,6 +175,25 @@ GitHub, **Actions**, **Deploy Apps Script backend**, **Run workflow**. A green t
 * Script properties (the password hash, photo folder) are not touched by updates.
 * The login file lets GitHub manage Apps Script projects of the PetPals account. To cut it off at any time: https://myaccount.google.com/permissions, remove "clasp", then delete the `CLASPRC_JSON` secret.
 * If the action fails with "User has not enabled the Apps Script API", repeat 5.1.
+
+## Editing or deleting in the Sheet by hand
+
+Typing in cells is always safe. Deleting needs a little care:
+
+* **Prefer changing a status to deleting.** Set an animal's Status to Deceased, Adopted or Relocated, and close a case with Recovered or Died. The history stays, and the animal drops off the injured list by itself.
+* **If you must delete an animal,** also delete its rows in Cases, Medications, Case Updates and Photos. The site hides leftover rows that point at a deleted animal or case, but they stay in the Sheet and can distort the Summary sheet counts. Delete a case the same way: its Medications and Case Updates rows too.
+* **A deleted ID is never handed out again,** so a new animal or case can never inherit the old one's leftovers.
+* **Undo a deletion:** in the Sheet, **File, Version history, See version history**.
+* **Someone deletes a record while a volunteer has it open:** when the volunteer presses save, the site says the animal or case no longer exists, refreshes itself, and saves nothing from that batch.
+* **Never** delete or rename a heading, delete a sheet tab, or delete the ID column. The site then shows "Could not load data" with the name of what is missing. Put it back and reload.
+* **Copied rows:** if a row is copied with its ID, the site shows the first one only. Give the copy its own ID or delete it.
+
+**Make deletions show up on the site at once (one time, 1 minute):**
+1. In the Apps Script editor, click the **clock icon (Triggers)** on the left, then **Add Trigger**.
+2. Function to run: `clearCache`. Event source: **From spreadsheet**. Event type: **On change**.
+3. **Save**, and allow the permission when Google asks.
+
+Without this trigger, deleted rows disappear from the site within 5 minutes.
 
 ## Installing it as an app (Chrome)
 

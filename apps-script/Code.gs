@@ -113,9 +113,9 @@ function readLists_() {
  * Building the data from the Sheet takes seconds; reading it from the cache takes milliseconds.
  * The copy is cleared after every save through the website and whenever someone types in the
  * Sheet (onEdit below). Changes the Sheet cannot report (deleting whole rows, adding a column)
- * show up within CACHE_MINUTES, or at once after running clearCache from the editor.
+ * show up within CACHE_MINUTES, or at once if the On change trigger from docs/SETUP.md is installed.
  */
-const CACHE_MINUTES = 30;
+const CACHE_MINUTES = 5;
 const CACHE_CHUNK = 24000;   // characters per cache entry (the limit is 100 KB per entry)
 
 function readAllFromSheet_() {
@@ -253,17 +253,93 @@ function cellIn_(header, v) {
   return v;
 }
 
+/** Tables that point at another table by ID. Used to stop an ID being handed out twice. */
+const DEPENDENTS = {
+  animals: [['cases', 'Animal ID'], ['photos', 'Animal ID']],
+  cases: [['meds', 'Case ID'], ['updates', 'Case ID'], ['photos', 'Case ID']]
+};
+/** Which earlier record each table must point at: [column, table, required for a new record]. */
+const REFS = {
+  cases: [['Animal ID', 'animals', true]],
+  meds: [['Case ID', 'cases', true]],
+  updates: [['Case ID', 'cases', true]],
+  photos: [['Animal ID', 'animals', true], ['Case ID', 'cases', false]]
+};
+
+/** One column (without the heading) as text. A missing sheet row or column gives an empty list. */
+function column_(key, header) {
+  const sh = sheet_(key);
+  const last = sh.getLastRow();
+  if (last < 2) return [];
+  const head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String);
+  const c = head.indexOf(header);
+  if (c < 0) return [];
+  return sh.getRange(2, c + 1, last - 1, 1).getValues().map(r => String(r[0]));
+}
+
+function idSet_(key) {
+  const set = {};
+  column_(key, ID_COL[key]).forEach(v => { if (v) set[v] = true; });
+  return set;
+}
+
+/** Error whose text starts with GONE: the website then refreshes its data and tells the user. */
+function gone_(what) {
+  return new Error('GONE: ' + what + ' no longer exists in the Sheet (someone deleted it). The page has been refreshed.');
+}
+
+/**
+ * Checks a whole batch before anything is written: every record being edited must still exist and
+ * every record it points at (the animal of a case, the case of a medicine) must still exist.
+ * A half saved batch would otherwise be possible after someone deleted a row in the Sheet.
+ */
+function checkItems_(items) {
+  const sets = {};
+  const has = (key, id) => {
+    if (!sets[key]) sets[key] = idSet_(key);
+    return !!sets[key][String(id)];
+  };
+  items.forEach(it => {
+    const key = it[0], obj = it[1];
+    if (!ID_COL[key]) throw new Error('Unknown table: ' + key);
+    if (!obj || typeof obj !== 'object') throw new Error('Bad record');
+    const id = obj[ID_COL[key]];
+    if (id && !has(key, id)) throw gone_('The record ' + id);
+    (REFS[key] || []).forEach(r => {
+      const v = obj[r[0]];
+      if (v) {
+        if (!has(r[1], v)) throw gone_((r[1] === 'animals' ? 'The animal ' : 'The case ') + v);
+      } else if (!id && r[2]) {
+        throw new Error('Missing ' + r[0]);
+      }
+    });
+  });
+}
+
+/**
+ * Next free ID. It is above every ID still in the table, every ID that other tables still point at,
+ * and the highest number ever handed out (kept in a Script property). So deleting the newest row in
+ * the Sheet can never make its ID come back and pick up the old cases or photos of the deleted record.
+ */
 function newId_(key, ids, obj) {
   let prefix = PREFIX[key], pad = 4;
   if (key === 'animals') { prefix = obj['Species'] === 'Cat' ? 'C' : 'D'; pad = 3; }
   if (key === 'areas') pad = 2;
   let max = 0;
-  ids.forEach(id => {
+  const see = id => {
+    id = String(id);
     if (id.indexOf(prefix) === 0) {
       const n = parseInt(id.slice(prefix.length), 10);
       if (!isNaN(n) && n > max) max = n;
     }
-  });
+  };
+  ids.forEach(see);
+  (DEPENDENTS[key] || []).forEach(d => column_(d[0], d[1]).forEach(see));
+  const props = PropertiesService.getScriptProperties();
+  const mark = 'MAXID_' + key + '_' + prefix.replace(/\W/g, '_');
+  const kept = Number(props.getProperty(mark) || 0);
+  if (kept > max) max = kept;
+  props.setProperty(mark, String(max + 1));
   return prefix + String(max + 1).padStart(pad, '0');
 }
 
@@ -279,11 +355,14 @@ function saveRow_(key, obj) {
   let id = obj[ID_COL[key]], row;
   if (id) {
     const i = ids.indexOf(String(id));
-    if (i < 0) throw new Error('Record not found: ' + id);
+    if (i < 0) throw gone_('The record ' + id);
     row = i + 2;
   } else {
     id = newId_(key, ids, obj);
     obj[ID_COL[key]] = id;
+    // A new record may reuse a row whose ID was cleared by hand. Blank every column it does not set,
+    // so nothing of the old record is left behind.
+    head.forEach(h => { if (h && !(h in obj)) obj[h] = ''; });
     const empty = ids.indexOf('');
     row = empty >= 0 ? empty + 2 : last + 1;
   }
@@ -321,7 +400,10 @@ function withLock_(fn) {
 function saveMany_(token, items) {
   requireAuth_(token);
   if (!Array.isArray(items)) throw new Error('Nothing to save');
-  const ids = withLock_(() => items.map(it => saveRow_(it[0], it[1])));
+  const ids = withLock_(() => {
+    checkItems_(items);
+    return items.map(it => saveRow_(it[0], it[1]));
+  });
   return { ids: ids, data: getAll_(true) };
 }
 
@@ -351,6 +433,7 @@ function uploadPhoto_(token, p) {
   const m = String(p && p.dataUrl).match(/^data:(image\/[\w+.-]+);base64,(.+)$/);
   if (!m) throw new Error('Not an image');
   const ids = withLock_(() => {
+    checkItems_([['photos', { 'Animal ID': p.animalId, 'Case ID': p.caseId || '' }]]);
     const name = p.animalId + '_' + (p.date || '') + '_' + Date.now() + '.jpg';
     const file = photoFolder_().createFile(Utilities.newBlob(Utilities.base64Decode(m[2]), m[1], name));
     file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
@@ -371,7 +454,7 @@ function setPrimaryPhoto_(token, photoId) {
   requireAuth_(token);
   withLock_(() => {
     const ph = readTable_('photos').filter(x => x['Photo ID'] === photoId)[0];
-    if (!ph) throw new Error('Photo not found');
+    if (!ph) throw gone_('That photo');
     unsetPrimary_(ph['Animal ID']);
     saveRow_('photos', { 'Photo ID': photoId, 'Primary': 'Yes' });
   });
