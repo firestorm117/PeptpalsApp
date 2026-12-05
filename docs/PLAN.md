@@ -19,7 +19,7 @@ A free website for the IIM Calcutta PetPals group to track campus dogs and cats,
   * **Visitors** (no login) can view the injured list, the directory and animal pages.
   * **Volunteers** click "Team login" and enter the shared edit password. Edit buttons appear only after login.
   * The password is stored only as a **salted, iterated SHA 256 hash** in Script properties. Every save is checked on the server, so hiding buttons is not the only protection.
-  * A login lasts 6 hours. After 8 wrong passwords in 15 minutes, login pauses for 15 minutes. Changing the password logs everyone out.
+  * A login never expires by itself (a signed token kept on the device); changing the password ends every login. After 8 wrong passwords in 15 minutes, login pauses for 15 minutes. Changing the password logs everyone out.
 * **Demo mode:** if Netlify has no `VITE_API_URL`, the site runs on built in test data with a yellow banner.
 
 ### What visitors cannot see

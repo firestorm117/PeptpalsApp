@@ -1,0 +1,17 @@
+{
+  "id": "/",
+  "name": "PetPals Care",
+  "short_name": "PetPals",
+  "description": "IIM Calcutta PetPals: injured and cared-for campus dogs and cats.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "theme_color": "#24305e",
+  "background_color": "#24305e",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

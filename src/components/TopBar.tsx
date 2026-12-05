@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { NavLink, useLocation } from 'react-router';
 import { useApp } from '../store';
 import { useForms } from '../useForms';
@@ -5,10 +6,29 @@ import { openCases } from '../utils';
 import { isDemo } from '../api';
 import { DEMO_PASSWORD } from '../demo/demoApi';
 
+interface InstallEvent extends Event { prompt(): Promise<void> }
+
+/** Chrome fires beforeinstallprompt when the site can be installed as an app. Returns a function to start it. */
+function useInstall(): (() => void) | null {
+  const [evt, setEvt] = useState<InstallEvent | null>(null);
+  useEffect(() => {
+    const ready = (e: Event) => { e.preventDefault(); setEvt(e as InstallEvent); };
+    const done = () => { setEvt(null); };
+    window.addEventListener('beforeinstallprompt', ready);
+    window.addEventListener('appinstalled', done);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', ready);
+      window.removeEventListener('appinstalled', done);
+    };
+  }, []);
+  return evt ? () => { void evt.prompt(); setEvt(null); } : null;
+}
+
 export function TopBar() {
   const { db, canEdit, syncing, token, logout, toast } = useApp();
   const { caseForm, loginForm } = useForms();
   const loc = useLocation();
+  const install = useInstall();
   const injured = db.animals.filter(a => openCases(db, a['Animal ID']).length).length;
   const currentAnimal = loc.pathname.startsWith('/animal/') ? decodeURIComponent(loc.pathname.slice(8)) : '';
 
@@ -22,6 +42,7 @@ export function TopBar() {
         <nav className="nav">
           <NavLink to="/" end className={({ isActive }) => 'tab' + (isActive ? ' on' : '')}>Injured now<span className="n">{injured}</span></NavLink>
           <NavLink to="/directory" className={({ isActive }) => 'tab' + (isActive ? ' on' : '')}>Directory</NavLink>
+          {install && <button className="iconbtn wide" onClick={install} title="Install PetPals Care as an app">Install app</button>}
           {syncing && <span className="sync" role="status" title="Getting the latest data"><i className="sync-dot" aria-hidden="true" /><span className="wide">Updating…</span></span>}
           {canEdit ? (
             <>

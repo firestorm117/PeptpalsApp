@@ -28,7 +28,6 @@ const PUBLIC_HIDE = {
   updates: ['By'],
   photos: ['Uploaded By', 'File ID']
 };
-const SESSION_HOURS = 6;     // how long a login lasts
 const MAX_FAILS = 8;         // wrong passwords allowed per 15 minutes
 const HASH_ROUNDS = 2000;    // SHA 256 rounds, slows down guessing if the hash ever leaks
 
@@ -45,7 +44,7 @@ function doPost(e) {
     const actions = {
       getAll: () => getAll_(isAuthed_(req.token)),
       login: () => login_(req.password),
-      logout: () => logout_(req.token),
+      logout: () => logout_(),
       saveMany: () => saveMany_(req.token, req.items),
       uploadPhoto: () => uploadPhoto_(req.token, req.photo),
       setPrimaryPhoto: () => setPrimaryPhoto_(req.token, req.photoId)
@@ -196,6 +195,22 @@ function epoch_() {
   return PropertiesService.getScriptProperties().getProperty('SESSION_EPOCH') || '1';
 }
 
+/**
+ * Logins do not expire. A token is "issuedAt.random.signature". The signature is an HMAC made
+ * with a key built from the stored password hash and SESSION_EPOCH, so nothing is stored per login
+ * (the cache cannot hold anything longer than 6 hours). Changing the password changes both
+ * values, which makes every existing token invalid at once.
+ */
+function sign_(payload) {
+  const key = (PropertiesService.getScriptProperties().getProperty('PASSWORD_HASH') || '') + '|' + epoch_();
+  return Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(payload, key));
+}
+
+function newToken_() {
+  const payload = Date.now() + '.' + Utilities.getUuid();
+  return payload + '.' + sign_(payload);
+}
+
 function login_(password) {
   const cache = CacheService.getScriptCache();
   const fails = Number(cache.get('fails') || 0);
@@ -208,18 +223,20 @@ function login_(password) {
     Utilities.sleep(800);
     throw new Error('Wrong password');
   }
-  const token = Utilities.getUuid() + Utilities.getUuid();
-  cache.put('tok_' + token, epoch_(), SESSION_HOURS * 3600);
-  return { token: token, data: getAll_(true) };
+  return { token: newToken_(), data: getAll_(true) };
 }
 
-function logout_(token) {
-  if (token) CacheService.getScriptCache().remove('tok_' + token);
+/** The token only lives on the device, so logging out means the device forgets it. */
+function logout_() {
   return getAll_(false);
 }
 
 function isAuthed_(token) {
-  return !!token && CacheService.getScriptCache().get('tok_' + token) === epoch_();
+  if (!token || typeof token !== 'string') return false;
+  if (!PropertiesService.getScriptProperties().getProperty('PASSWORD_HASH')) return false;
+  const cut = token.lastIndexOf('.');
+  if (cut < 1) return false;
+  return sameText_(sign_(token.slice(0, cut)), token.slice(cut + 1));
 }
 
 function requireAuth_(token) {

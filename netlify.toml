@@ -10,3 +10,14 @@
   from = "/*"
   to = "/index.html"
   status = 200
+
+# The service worker and manifest must always be checked for updates.
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"
+
+[[headers]]
+  for = "/manifest.webmanifest"
+  [headers.values]
+    Cache-Control = "no-cache"

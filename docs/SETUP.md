@@ -49,6 +49,8 @@ Everything below is done while signed in to the **PetPals Google account**.
 
 **To change the password later:** add `NEW_PASSWORD` again and run `setup()`. Everyone currently logged in is logged out at once.
 
+**Logins are permanent.** After a member logs in once on a device, that device stays logged in until they press the log out button, clear the browser data, or the password is changed. The login is a signed token kept on the device. Pressing log out only removes it from that device, so a token that was copied somewhere else would keep working until the password changes. If a phone or laptop with a logged in browser is lost, change the password with `setup()`; that ends every login on every device.
+
 ### 1.4 Deploy the API
 1. Click **Deploy, New deployment**.
 2. Click the gear next to "Select type" and choose **Web app**.
@@ -139,7 +141,7 @@ Open the address it prints (usually http://localhost:5173). `npm run build` chec
 * **"Too many wrong attempts"**: wait 15 minutes. This protects against password guessing.
 * **Photos do not show**: the photo file's sharing must be "Anyone with the link". The script sets this on upload; files added to Drive by hand need it set manually.
 * **A change made directly in the Sheet does not show on the site**: the API keeps a ready made copy of the data for speed. Typing in a cell clears it at once. Deleting whole rows or adding a column does not, so the site catches up within 30 minutes. To see it at once: Apps Script editor, choose `clearCache` in the function dropdown, **Run**.
-* **Login keeps expiring**: logins last 6 hours (`SESSION_HOURS` in Code.gs). Running `setup()` with a new password logs everyone out.
+* **Logged out unexpectedly**: logins never expire by themselves. They end only when someone runs `setup()` with a new password, or when the browser data of that device is cleared.
 
 ## Part 5: Automatic backend updates (optional, one time)
 
@@ -173,6 +175,18 @@ GitHub, **Actions**, **Deploy Apps Script backend**, **Run workflow**. A green t
 * Script properties (the password hash, photo folder) are not touched by updates.
 * The login file lets GitHub manage Apps Script projects of the PetPals account. To cut it off at any time: https://myaccount.google.com/permissions, remove "clasp", then delete the `CLASPRC_JSON` secret.
 * If the action fails with "User has not enabled the Apps Script API", repeat 5.1.
+
+## Installing it as an app (Chrome)
+
+The site is an installable web app, so it opens in its own window with the PetPals icon, and starts even without internet (view only, showing the last data it saw).
+
+* **Computer (Chrome or Edge):** open the site, then click the **Install** icon at the right end of the address bar, or the **Install app** button at the top of the page. Or use the Chrome menu (three dots), **Cast, save and share**, **Install page as app**.
+* **Android (Chrome):** menu (three dots), **Add to Home screen**, then **Install**.
+* **iPhone (Safari):** Share button, **Add to Home Screen**.
+
+Offline, the installed app can only view. Editing, login and photo upload need internet.
+
+After a new version of the site is published, an installed app updates itself the next time it is opened with internet (it may need to be opened twice).
 
 ## Adding new details (weight, microchip number, and so on)
 
