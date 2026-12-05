@@ -227,6 +227,12 @@ Safe to run twice. Until you run it, the site keeps working with the typed age e
 
 On the site, the animal form then has **Approx age** and **Birth date (if known)**. Typing a new age saves it as a birth date that many years back. Typing a birth date uses that exactly. In the Sheet, type dates into **Approx Birth Date** only.
 
+## Time zone and dates
+
+In the Sheet, **File, Settings, Time zone** must be **(GMT+05:30) India Standard Time**, the same as the script. If it is behind India, dates saved by the website show one day early in the Sheet. Changing the setting later does not move dates that are already stored: run **`fixDateShift`** once from Apps Script (it moves those dates to the right day, and is safe to run twice).
+
+The **Locale** setting only changes how dates and numbers look in the Sheet (for example month names). It does not affect the website. Pick one that shows month names in English, such as United Kingdom.
+
 ## Editing or deleting in the Sheet by hand
 
 Typing in cells is always safe. Deleting needs a little care:

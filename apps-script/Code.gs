@@ -610,3 +610,39 @@ function colLetter_(n) {
   }
   return s;
 }
+
+/* ===== one time: repair dates written before the Sheet time zone was set to India ===== */
+
+/**
+ * Before the Sheet's own time zone matched the script's (Asia/Kolkata), dates saved by the website
+ * were stored as 18:30 on the day before. They displayed one day early in the Sheet. Changing the
+ * time zone does not move values that are already stored, so this moves them to the right midnight.
+ * Only plain date cells with a time of day are touched (formulas and typed dates are left alone).
+ * Safe to run twice: after the first run nothing has a time of day, so nothing more changes.
+ */
+function fixDateShift() {
+  const log = [];
+  Object.keys(SHEETS).forEach(key => {
+    const sh = sheet_(key);
+    const w = sh.getLastColumn();
+    const n = sh.getLastRow() - 1;
+    if (w < 1 || n < 1) return;
+    const head = sh.getRange(1, 1, 1, w).getValues()[0].map(String);
+    const vals = sh.getRange(2, 1, n, w).getValues();
+    const forms = sh.getRange(2, 1, n, w).getFormulas();
+    let fixed = 0;
+    head.forEach((h, c) => {
+      if (!/date|added on/i.test(h)) return;
+      for (let r = 0; r < n; r += 1) {
+        const v = vals[r][c];
+        if (!(v instanceof Date) || forms[r][c]) continue;
+        if (!v.getHours() && !v.getMinutes() && !v.getSeconds()) continue;
+        sh.getRange(r + 2, c + 1).setValue(new Date(v.getFullYear(), v.getMonth(), v.getDate() + (v.getHours() >= 12 ? 1 : 0)));
+        fixed += 1;
+      }
+    });
+    log.push(SHEETS[key] + ': ' + fixed);
+  });
+  clearCache();
+  Logger.log('Dates moved to midnight. ' + log.join(' | '));
+}
