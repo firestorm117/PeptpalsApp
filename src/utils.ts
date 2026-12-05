@@ -243,7 +243,9 @@ export const EMPTY_FILTERS: Filters = { q: '', sp: 'All', zone: '', area: '', st
 export const NEEDS: [string, string][] = [
   ['injured', 'Injured now'],
   ['vaccine', 'Vaccine overdue'],
-  ['unster', 'Not sterilised']
+  ['unster', 'Not sterilised'],
+  ['novax', 'No rabies record'],
+  ['nophoto', 'No photo yet']
 ];
 /** The filter choices. "With the vet" appears once the Sheet has the Care Location column. */
 export const needOptions = (db: DB): [string, string][] =>
@@ -259,6 +261,8 @@ export function matchesFilters(db: DB, a: Animal, f: Filters): boolean {
   if (f.need === 'atvet' && !openCases(db, a['Animal ID']).some(atVet)) return false;
   if (f.need === 'vaccine' && !(onCampus && vaccine(a).status === 'Overdue')) return false;
   if (f.need === 'unster' && !(onCampus && a.Sterilised === 'No')) return false;
+  if (f.need === 'novax' && !(onCampus && vaccine(a).status === 'No record')) return false;
+  if (f.need === 'nophoto' && !(onCampus && !photosOf(db, a['Animal ID']).length)) return false;
   if (f.q) {
     const q = f.q.toLowerCase();
     const hay = [a.Name, a['Animal ID'], a['Colour / Markings']];

@@ -2,7 +2,7 @@ import { Link, useNavigate } from 'react-router';
 import { useApp } from '../store';
 import type { Case } from '../types';
 import {
-  ago, areaName, atVet, caseDay, coverOf, findAnimal, hasVetTracking, medInfo, medsOf, nameOf, OPEN_STATUSES, parts, problemOf,
+  ago, areaName, atVet, caseDay, coverOf, findAnimal, hasVetTracking, medInfo, medsOf, nameOf, OPEN_STATUSES, parts, photosOf, problemOf,
   SEVERITIES, sevClass, sevLabel, sevRank, updatesOf, vaccine, vetLine
 } from '../utils';
 import { Img } from './Img';
@@ -27,7 +27,9 @@ export function HomeView() {
   const onCampus = db.animals.filter(a => a.Status === 'Active on campus');
   const watch: [string, number, string][] = [
     ['vaccine', onCampus.filter(a => vaccine(a).status === 'Overdue').length, 'with rabies vaccine overdue'],
-    ['unster', onCampus.filter(a => a.Sterilised === 'No').length, 'not sterilised']
+    ['novax', onCampus.filter(a => vaccine(a).status === 'No record').length, 'with no rabies record'],
+    ['unster', onCampus.filter(a => a.Sterilised === 'No').length, 'not sterilised'],
+    ['nophoto', onCampus.filter(a => !photosOf(db, a['Animal ID']).length).length, 'without a photo']
   ];
 
   return (
