@@ -551,6 +551,8 @@ function addBirthDateColumn() {
   let dobCol = head.indexOf('Approx Birth Date') + 1;
   if (!dobCol) {
     dobCol = width + 1;
+    // The sheet may have no spare column to the right: make room first.
+    if (sh.getMaxColumns() < dobCol) sh.insertColumnsAfter(sh.getMaxColumns(), dobCol - sh.getMaxColumns());
     const style = (head.indexOf('Added On') >= 0 ? head.indexOf('Added On') : width - 1) + 1;
     sh.getRange(1, style, rows + 1, 1).copyTo(sh.getRange(1, dobCol, rows + 1, 1), SpreadsheetApp.CopyPasteType.PASTE_FORMAT, false);
     sh.getRange(1, dobCol).setValue('Approx Birth Date');
