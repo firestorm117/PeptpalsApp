@@ -4,3 +4,6 @@ dist
 .env.local
 .DS_Store
 .netlify
+
+# test screenshots
+/*.png
