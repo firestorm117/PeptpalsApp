@@ -123,7 +123,7 @@ export function useForms() {
         ...(vetOn ? [{ k: 'Care Location', label: 'Where is the animal now?', type: 'select' as const, options: careOptions(), req: true, full: true }] : []),
         { k: 'Description', type: 'textarea', req: true, full: true, hint: 'Where is the injury, how did it happen, how is the animal behaving' },
         { k: 'Date Reported', type: 'date', req: true }, { k: 'Reported By', req: true },
-        { k: 'Vet / Clinic', hint: vetOn ? 'Required if the animal is with the vet' : undefined }, { k: 'Other Cost (INR)', type: 'number', hint: 'Vet fee, X ray, transport' },
+        { k: 'Vet / Clinic', hint: vetOn ? 'Optional. Add it if you know it' : undefined }, { k: 'Other Cost (INR)', type: 'number', hint: 'Vet fee, X ray, transport' },
         { k: 'photos', label: 'Photos of the injury', type: 'file', full: true }
       ],
       initial: { 'Animal ID': animalId, 'Date Reported': today(), 'Reported By': myName(), 'Care Location': CARE_ON_CAMPUS },
@@ -135,7 +135,6 @@ export function useForms() {
           const where = v.text['Care Location'] || CARE_ON_CAMPUS;
           rec['Care Location'] = where;
           if (where.toLowerCase() === CARE_WITH_VET.toLowerCase()) {
-            if (!rec['Vet / Clinic']) throw new UserError('Enter the name of the vet or clinic.');
             rec['Vet Admitted Date'] = rec['Date Reported'];
           }
         }
@@ -227,7 +226,7 @@ export function useForms() {
       title: 'Send to the vet',
       intro: 'The animal moves to the “With the vet” list. Medicines the vet gives are not counted as doses for the team.',
       fields: [
-        { k: 'Vet / Clinic', req: true, full: true },
+        { k: 'Vet / Clinic', full: true, hint: 'Optional' },
         { k: 'Vet Admitted Date', label: 'Admitted on', type: 'date', req: true },
         { k: 'Expected Back Date', label: 'Expected back', type: 'date', hint: 'Optional' },
         { k: 'By', req: true }, { k: 'Note', type: 'textarea', full: true }
@@ -238,7 +237,7 @@ export function useForms() {
         const t = v.text;
         if (t['Expected Back Date'] && t['Expected Back Date'] < t['Vet Admitted Date']) throw new UserError('Expected back is before the admitted date.');
         rememberName(t.By);
-        const text = `Sent to ${t['Vet / Clinic']}${t['Expected Back Date'] ? `. Expected back ${fmtDate(t['Expected Back Date'])}` : ''}${t.Note ? '. ' + t.Note : ''}`;
+        const text = `Sent to ${t['Vet / Clinic'] || 'the vet'}${t['Expected Back Date'] ? `. Expected back ${fmtDate(t['Expected Back Date'])}` : ''}${t.Note ? '. ' + t.Note : ''}`;
         await save(api.saveMany(token, [
           ['cases', { 'Case ID': caseId, 'Care Location': CARE_WITH_VET, 'Vet / Clinic': t['Vet / Clinic'], 'Vet Admitted Date': t['Vet Admitted Date'], 'Expected Back Date': t['Expected Back Date'] ?? '' }],
           ['updates', { 'Case ID': caseId, Date: t['Vet Admitted Date'], By: t.By, Update: text }]
