@@ -212,24 +212,17 @@ It keeps the newest 8 copies. Older ones go to the Drive bin (restorable for 30 
 
 Photos are not copied, because they already live in Drive and the Sheet only stores their links.
 
-## Age is kept as a birth date (one time, 2 minutes)
+## Age is kept as a birth date
 
-A typed age goes out of date every year. The site can instead keep an **Approx Birth Date** and work the age out itself, so it is always current ("5 months", "1 yr 3 mo", "4 yrs"). For strays the date is an estimate, which is fine.
+A typed age goes out of date every year, so the site keeps an **Approx Birth Date** and works the age out itself ("5 months", "1 yr 3 mo", "4 yrs"). For strays the date is an estimate, which is fine.
 
-1. In the Sheet: **Extensions, Apps Script**. Reload the tab if it was already open.
-2. Choose **`addBirthDateColumn`** in the function dropdown and click **Run**. Allow the permission if asked.
-3. What it does, once:
-   * adds an **Approx Birth Date** column at the right end of the Animals sheet
-   * for every animal that has a typed age, fills in a birth date that many years ago (nothing is lost)
-   * turns **Approx Age (yrs)** into a calculated (blue) column, so do not type in it any more
+In the Animals sheet, **Approx Birth Date** is a normal date column, and **Approx Age (yrs)** is a calculated column, so do not type in it. Its formula is `=IF(<birth date cell>="","",ROUND(YEARFRAC(<birth date cell>,TODAY()),1))`. A brand new Sheet without that column keeps working with a typed age until you add the column by hand.
 
-Safe to run twice. Until you run it, the site keeps working with the typed age exactly as before.
-
-On the site, the animal form then has **Approx age** and **Birth date (if known)**. Typing a new age saves it as a birth date that many years back. Typing a birth date uses that exactly. In the Sheet, type dates into **Approx Birth Date** only.
+On the site, the animal form has **Approx age** and **Birth date (if known)**. Typing a new age saves it as a birth date that many years back. Typing a birth date uses that exactly. If the age is unknown, leave both blank. In the Sheet, type dates into **Approx Birth Date** only.
 
 ## Time zone and dates
 
-In the Sheet, **File, Settings, Time zone** must be **(GMT+05:30) India Standard Time**, the same as the script. If it is behind India, dates saved by the website show one day early in the Sheet. Changing the setting later does not move dates that are already stored: run **`fixDateShift`** once from Apps Script (it moves those dates to the right day, and is safe to run twice).
+In the Sheet, **File, Settings, Time zone** must be **(GMT+05:30) India Standard Time**, the same as the script. If it is behind India, dates saved by the website show one day early in the Sheet. Changing the setting later does not move dates that are already stored, so if you ever change it, check a few dates in the Sheet against the website.
 
 The **Locale** setting only changes how dates and numbers look in the Sheet (for example month names). It does not affect the website. Pick one that shows month names in English, such as United Kingdom.
 
@@ -279,13 +272,3 @@ How the heading decides the input box:
 Rules: do not rename or remove existing headings, and do not put the new column between existing ones. Extra columns are visible to the public; ask for a change in `PUBLIC_HIDE` (Code.gs) if one should be private.
 
 Tip for weight: an animal's weight changes over time. Two columns, `Weight (kg)` and `Weight Date`, show the latest reading. For a full history, write each weighing as a case update instead.
-
-## Removing columns the site no longer uses (one time)
-
-The site no longer shows Sterilisation Date, Ear Notch, Deworming Date, Next Deworming Due, Caretaker and Caretaker Phone. They are harmless in the Sheet, but you can remove them:
-
-1. In Apps Script, choose `removeOldColumns` in the function list and click Run.
-2. It saves a backup copy of the Sheet first, then deletes those columns from the Animals tab.
-3. If another formula (for example on the Summary tab) still points at one of them, that column is kept and named in the log (View, Logs). Fix the formula, then run it again.
-
-It is safe to run twice. To keep one of the columns, remove its name from `OLD_ANIMAL_COLUMNS` at the top of the function before running.
