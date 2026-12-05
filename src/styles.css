@@ -152,3 +152,7 @@ details.hist summary { cursor: pointer; font-weight: 600; min-height: 32px; }
 @keyframes pulse { from { opacity: .45; } to { opacity: 1; } }
 .sync { display: inline-flex; align-items: center; gap: 6px; }
 .sync-dot { width: 8px; height: 8px; border-radius: 50%; background: #ffc845; flex: none; }
+.pw { position: relative; display: block; }
+.pw input { padding-right: 68px; }
+.pwtoggle { position: absolute; top: 0; right: 0; height: 100%; min-width: 60px; padding: 0 12px; border: 0; background: transparent; color: #24305e; font-weight: 700; font-size: 14px; border-radius: 0 10px 10px 0; cursor: pointer; }
+.pwtoggle:hover { background: rgba(36,48,94,.08); }

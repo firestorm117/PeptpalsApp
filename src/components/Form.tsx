@@ -52,6 +52,7 @@ export function FormModal({ cfg, onClose }: { cfg: FormConfig; onClose(): void }
   const [files, setFiles] = useState<Record<string, File[]>>({});
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
+  const [showPw, setShowPw] = useState(false);
   const firstRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
@@ -113,11 +114,22 @@ export function FormModal({ cfg, onClose }: { cfg: FormConfig; onClose(): void }
               // A date typed in the Sheet as free text (e.g. "March 2025") would be wiped by a date picker,
               // so show it as plain text instead and let the volunteer fix it.
               const oddDate = f.type === 'date' && !!text[f.k] && !/^\d{4}-\d{2}-\d{2}$/.test(text[f.k]);
+              const isPw = f.type === 'password';
               input = (
-                <input id={id} ref={ref} type={oddDate ? 'text' : f.type ?? 'text'} value={text[f.k]} onChange={e => set(f.k)(e.target.value)}
+                <input id={id} ref={ref} type={isPw ? (showPw ? 'text' : 'password') : oddDate ? 'text' : f.type ?? 'text'} value={text[f.k]} onChange={e => set(f.k)(e.target.value)}
                   {...(f.type === 'number' ? { min: 0, step: 'any', inputMode: 'decimal' as const } : {})}
-                  {...(f.type === 'password' ? { autoComplete: 'current-password' } : {})} />
+                  {...(isPw ? { autoComplete: 'current-password', autoCapitalize: 'none', autoCorrect: 'off', spellCheck: false } : {})} />
               );
+              if (isPw) {
+                input = (
+                  <span className="pw">
+                    {input}
+                    <button type="button" className="pwtoggle" aria-pressed={showPw} onClick={() => setShowPw(v => !v)}>
+                      {showPw ? 'Hide' : 'Show'}
+                    </button>
+                  </span>
+                );
+              }
             }
             return (
               <label key={f.k} className={f.full ? 'full' : undefined}>
